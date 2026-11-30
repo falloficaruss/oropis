@@ -10,16 +10,20 @@ layout: default
     <!-- Hero: latest post -->
     <section class="hero">
       <a href="{{ latest.url | relative_url }}" class="hero__link">
-        {% if latest.hero %}
-          <div class="hero__image" style="background-image: url('{{ latest.hero | relative_url }}');">
-        {% else %}
-          <div class="hero__image hero__image--placeholder">
-        {% endif %}
-            <div class="hero__overlay">
-              <h1 class="hero__title">{{ latest.title }}</h1>
-              {% if latest.subtitle %}<p class="hero__subtitle">{{ latest.subtitle }}</p>{% endif %}
-            </div>
+        <div class="hero__frame">
+          {% if latest.hero %}
+            <div class="hero__image" style="background-image: url('{{ latest.hero | relative_url }}');"></div>
+          {% else %}
+            <div class="hero__image hero__image--placeholder"></div>
+          {% endif %}
+          <div class="hero__overlay">
+            {% if latest.pillar %}
+              <span class="hero__pillar">{{ latest.pillar }}</span>
+            {% endif %}
+            <h1 class="hero__title">{{ latest.title }}</h1>
+            {% if latest.subtitle %}<p class="hero__subtitle">{{ latest.subtitle }}</p>{% endif %}
           </div>
+        </div>
       </a>
     </section>
 
