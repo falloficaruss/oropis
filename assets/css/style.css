@@ -150,8 +150,8 @@ img {
 .masthead__logo {
   display: block;
   width: auto;
-  height: 2.2rem;
-  max-height: 2.6rem;
+  height: 4.4rem;
+  max-height: 5.2rem;
 }
 
 .masthead__nav {
@@ -290,7 +290,7 @@ img {
 
 .hero {
   padding: 0 var(--gutter);
-  margin-bottom: 2.5rem;
+  margin-bottom: 3rem;
 }
 
 .hero__link {
@@ -302,7 +302,7 @@ img {
 .hero__image {
   position: relative;
   width: 100%;
-  min-height: clamp(480px, 70vh, 680px);
+  min-height: calc(100vh - 6.9rem);
   background-size: cover;
   background-position: center;
   display: flex;
@@ -1446,6 +1446,7 @@ img {
 
 .site-footer__columns {
   display: flex;
+  justify-content: center;
   gap: 4rem;
   margin-bottom: 2rem;
 }
@@ -1471,6 +1472,7 @@ img {
 .site-footer__bottom {
   border-top: 1px solid var(--rule);
   padding-top: 1.25rem;
+  text-align: center;
 }
 
 .site-footer__bottom p {
@@ -1515,7 +1517,7 @@ img {
   }
 
   .hero__image {
-    min-height: 360px;
+    min-height: calc(100svh - 6rem);
   }
 
   .hero__title {
@@ -1529,6 +1531,8 @@ img {
 
   .site-footer__columns {
     flex-direction: column;
+    align-items: center;
+    text-align: center;
     gap: 1.5rem;
   }
 
