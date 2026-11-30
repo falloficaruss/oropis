@@ -1,43 +1,428 @@
 ---
 layout: page
-title: Living Bottleneck Tracker
-subtitle: "Moving data with light and doing math with light, audited as separate hardware tracks."
+title: Photonic Computing Bottleneck Tracker
+subtitle: "Moving data with light (Interconnects) vs. doing math with light (Compute), audited as separate hardware tracks."
 permalink: /tracker/
 wide: true
 ---
-{% assign bottlenecks = site.data.bottlenecks %}
-{% if bottlenecks and bottlenecks.size > 0 %}
-  <div class="tracker">
-    <table class="tracker-table">
-      <caption class="visually-hidden">Living bottleneck tracker entries</caption>
-      <thead>
-        <tr>
-          <th scope="col">Bottleneck</th>
-          <th scope="col">Track</th>
-          <th scope="col">Stage</th>
-          <th scope="col">Key metric</th>
-          <th scope="col">Status</th>
-          <th scope="col">Updated</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for item in bottlenecks %}
-          <tr>
-            <td data-label="Bottleneck">
-              <span class="tracker-table__name">{{ item.name }}</span>
-              {% if item.note %}<span class="tracker-table__note">{{ item.note }}</span>{% endif %}
-              {% if item.source %}<a class="tracker-table__source" href="{{ item.source }}">Source</a>{% endif %}
-            </td>
-            <td data-label="Track">{{ item.track | default: "—" }}</td>
-            <td data-label="Stage"><span class="mono">{{ item.stage | default: "—" }}</span></td>
-            <td data-label="Key metric" class="mono">{{ item.metric | default: "—" }}</td>
-            <td data-label="Status">{{ item.status | default: "—" }}</td>
-            <td data-label="Updated" class="mono">{{ item.updated | default: "—" }}</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+{% assign items = site.data.bottlenecks.bottlenecks %}
+{% if items and items.size > 0 %}
+  {% assign latest_global = "" %}
+  {% assign active_count = 0 %}
+  {% assign l4_count = 0 %}
+  {% for item in items %}
+    {% if item.stage == "L4" %}
+      {% assign l4_count = l4_count | plus: 1 %}
+    {% else %}
+      {% assign active_count = active_count | plus: 1 %}
+    {% endif %}
+    {% for entry in item.changelog %}
+      {% if entry.date > latest_global %}
+        {% assign latest_global = entry.date %}
+      {% endif %}
+    {% endfor %}
+  {% endfor %}
+
+  <div class="tracker-shell" id="tracker-app">
+    <!-- 1. Metadata Bar & Rubric Drawer -->
+    <section class="tracker-meta" aria-label="Tracker metadata and maturity rubric">
+      <div class="tracker-meta__bar">
+        <div class="tracker-meta__stats">
+          <span class="tracker-meta__item">
+            <span class="tracker-meta__label">Last Updated</span>
+            <time class="mono" datetime="{{ latest_global }}">{{ latest_global }}</time>
+          </span>
+          <span class="tracker-meta__sep" aria-hidden="true">/</span>
+          <span class="tracker-meta__item">
+            <span class="tracker-meta__label">Active Bottlenecks</span>
+            <span class="mono">{{ active_count }}</span>
+          </span>
+        </div>
+
+        <details class="tracker-rubric">
+          <summary class="tracker-rubric__summary">5-Stage Hardware Maturity Rubric (L0–L4)</summary>
+          <div class="tracker-rubric__body">
+            <dl class="tracker-rubric__list">
+              <div class="tracker-rubric__row">
+                <dt><span class="stage-badge stage-badge--L0">L0</span> Physics / Benchtop</dt>
+                <dd>Simulations, isolated devices, or tabletop free-space optics.</dd>
+              </div>
+              <div class="tracker-rubric__row">
+                <dt><span class="stage-badge stage-badge--L1">L1</span> Integrated Prototype</dt>
+                <dd>Multi-component photonic integrated circuit (PIC) running a real workload or link test.</dd>
+              </div>
+              <div class="tracker-rubric__row">
+                <dt><span class="stage-badge stage-badge--L2">L2</span> Qualification &amp; Sampling</dt>
+                <dd>Pre-production silicon in hyperscaler lab validation, thermal/reliability testing, or early-access sampling.</dd>
+              </div>
+              <div class="tracker-rubric__row">
+                <dt><span class="stage-badge stage-badge--L3">L3</span> Constrained Production</dt>
+                <dd>Shipping in commercial hardware, but capped by yield, packaging, or upstream supply.</dd>
+              </div>
+              <div class="tracker-rubric__row">
+                <dt><span class="stage-badge stage-badge--L4">L4</span> Fleet-Wide Commodity</dt>
+                <dd>Multi-sourced, standardized, and deployed across hyperscale fleets at predictable cost.</dd>
+              </div>
+            </dl>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- 2. Interactive Filter Bar + Master Dashboard Table -->
+    <section class="tracker-dashboard" aria-label="Bottleneck summary dashboard">
+      <div class="tracker-controls">
+        <div class="tracker-filter-group" role="group" aria-label="Filter by track">
+          <span class="tracker-filter-group__label">Track</span>
+          <div class="tracker-pills">
+            <button type="button" class="tracker-pill is-active" data-filter-track="all">All</button>
+            <button type="button" class="tracker-pill" data-filter-track="A">Track A: Interconnects &amp; Packaging</button>
+            <button type="button" class="tracker-pill" data-filter-track="B">Track B: Photonic Compute</button>
+          </div>
+        </div>
+
+        <div class="tracker-controls__secondary">
+          <div class="tracker-filter-group" role="group" aria-label="Filter by stage">
+            <span class="tracker-filter-group__label">Stage</span>
+            <div class="tracker-pills">
+              <button type="button" class="tracker-pill is-active" data-filter-stage="all">All Stages</button>
+              <button type="button" class="tracker-pill mono" data-filter-stage="L0">L0</button>
+              <button type="button" class="tracker-pill mono" data-filter-stage="L1">L1</button>
+              <button type="button" class="tracker-pill mono" data-filter-stage="L2">L2</button>
+              <button type="button" class="tracker-pill mono" data-filter-stage="L3">L3</button>
+            </div>
+          </div>
+
+          <div class="tracker-filter-group" role="group" aria-label="Sort bottlenecks">
+            <span class="tracker-filter-group__label">Sort</span>
+            <div class="tracker-pills">
+              <button type="button" class="tracker-pill is-active" data-sort-mode="track">By Track</button>
+              <button type="button" class="tracker-pill" data-sort-mode="recent">Most Recently Updated</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tracker">
+        <table class="tracker-table">
+          <caption class="visually-hidden">Photonic computing bottleneck summary table</caption>
+          <thead>
+            <tr>
+              <th scope="col">Track</th>
+              <th scope="col">Bottleneck</th>
+              <th scope="col">Core Metric</th>
+              <th scope="col">Stage</th>
+              <th scope="col">Primary Blocker</th>
+              <th scope="col">Last Updated</th>
+            </tr>
+          </thead>
+          <tbody id="tracker-table-body">
+            {% for item in items %}
+              {% unless item.stage == "L4" %}
+                {% assign item_latest = "" %}
+                {% for entry in item.changelog %}
+                  {% if entry.date > item_latest %}
+                    {% assign item_latest = entry.date %}
+                  {% endif %}
+                {% endfor %}
+                <tr class="tracker-table__row"
+                    tabindex="0"
+                    data-target-id="{{ item.id }}"
+                    data-track="{{ item.track }}"
+                    data-stage="{{ item.stage }}"
+                    data-updated="{{ item_latest }}">
+                  <td data-label="Track">
+                    <span class="track-tag track-tag--{{ item.track }}">Track {{ item.track }}</span>
+                  </td>
+                  <td data-label="Bottleneck">
+                    <a href="#{{ item.id }}" class="tracker-table__link">{{ item.name }}</a>
+                  </td>
+                  <td data-label="Core Metric" class="mono">{{ item.core_metric }}</td>
+                  <td data-label="Stage">
+                    <span class="stage-badge stage-badge--{{ item.stage }}">{{ item.stage }}</span>
+                  </td>
+                  <td data-label="Primary Blocker">{{ item.primary_blocker }}</td>
+                  <td data-label="Last Updated" class="mono">{{ item_latest }}</td>
+                </tr>
+              {% endunless %}
+            {% endfor %}
+          </tbody>
+        </table>
+        <p class="tracker-empty-filter" id="tracker-empty-filter" hidden>No bottlenecks match the current filter selection.</p>
+      </div>
+    </section>
+
+    <!-- 3. Standardized Bottleneck Cards (Grouped by Track A & Track B) -->
+    <section class="tracker-cards" aria-label="Detailed bottleneck audits">
+      {% assign tracks = "A,B" | split: "," %}
+      {% for track_code in tracks %}
+        {% assign track_title = "Track A: Interconnects & Packaging" %}
+        {% assign track_desc = "Moving data with light — optical I/O chiplets, co-packaged switches, lasers, and packaging yield." %}
+        {% if track_code == "B" %}
+          {% assign track_title = "Track B: Photonic Compute" %}
+          {% assign track_desc = "Doing math with light — optical matrix multiplication, data-converter overhead, and photonic memory." %}
+        {% endif %}
+
+        <div class="tracker-track-group" data-track-group="{{ track_code }}">
+          <header class="tracker-track-group__header">
+            <h2 class="tracker-track-group__title">{{ track_title }}</h2>
+            <p class="tracker-track-group__desc">{{ track_desc }}</p>
+          </header>
+
+          <div class="tracker-track-group__cards">
+            {% for item in items %}
+              {% if item.track == track_code and item.stage != "L4" %}
+                {% assign item_latest = "" %}
+                {% for entry in item.changelog %}
+                  {% if entry.date > item_latest %}
+                    {% assign item_latest = entry.date %}
+                  {% endif %}
+                {% endfor %}
+                <article class="bottleneck-card"
+                         id="{{ item.id }}"
+                         data-track="{{ item.track }}"
+                         data-stage="{{ item.stage }}"
+                         data-updated="{{ item_latest }}">
+                  <header class="bottleneck-card__header">
+                    <div class="bottleneck-card__eyebrow">
+                      <span class="pillar-label">Track {{ item.track }} · {{ item.track_label }}</span>
+                      <span class="stage-badge stage-badge--{{ item.stage }}">{{ item.stage }} · {{ item.stage_label }}</span>
+                    </div>
+                    <h3 class="bottleneck-card__title">{{ item.name }}</h3>
+                    <div class="bottleneck-card__metric-row">
+                      <span class="metric-pill mono">{{ item.core_metric }}</span>
+                    </div>
+                  </header>
+
+                  <div class="bottleneck-card__body">
+                    <div class="bottleneck-card__section">
+                      <h4>Why This Wall Exists</h4>
+                      <p>{{ item.why_it_exists }}</p>
+                    </div>
+
+                    <div class="bottleneck-card__callout">
+                      <h4>What &ldquo;Solved&rdquo; Looks Like</h4>
+                      <p>{{ item.solved_threshold }}</p>
+                    </div>
+
+                    <div class="bottleneck-card__section">
+                      <h4>Current Reality</h4>
+                      <p>{{ item.current_reality }}</p>
+                    </div>
+
+                    <div class="bottleneck-card__section">
+                      <h4>Who to Watch</h4>
+                      <ul class="watch-list">
+                        {% for org in item.who_to_watch %}
+                          <li class="watch-pill">{{ org }}</li>
+                        {% endfor %}
+                      </ul>
+                    </div>
+
+                    <div class="bottleneck-card__section">
+                      <h4>Verified Changelog</h4>
+                      <ul class="changelog-list">
+                        {% assign sorted_log = item.changelog | sort: "date" | reverse %}
+                        {% for entry in sorted_log %}
+                          {% assign tag_slug = entry.tag | downcase %}
+                          <li class="changelog-item">
+                            <time class="changelog-item__date mono" datetime="{{ entry.date }}">{{ entry.date }}</time>
+                            <span class="changelog-tag changelog-tag--{{ tag_slug }}">{{ entry.tag }}</span>
+                            <span class="changelog-item__note">
+                              {{ entry.note }}
+                              {% if entry.post_url and entry.post_url != "" %}
+                                <a class="changelog-item__link" href="{{ entry.post_url | relative_url }}">Read teardown &rarr;</a>
+                              {% endif %}
+                            </span>
+                          </li>
+                        {% endfor %}
+                      </ul>
+                    </div>
+                  </div>
+                </article>
+              {% endif %}
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+
+      <!-- Flat container used when sorting by Most Recently Updated -->
+      <div class="tracker-flat-cards" id="tracker-flat-cards" hidden></div>
+    </section>
+
+    <!-- 4. Bottom Sections -->
+    <section class="tracker-bottom" aria-label="Archive and methodology">
+      <details class="tracker-archive">
+        <summary class="tracker-archive__summary">
+          Not a Bottleneck Anymore (L4 Archive)
+          <span class="mono">({{ l4_count }})</span>
+        </summary>
+        <div class="tracker-archive__body">
+          {% if l4_count > 0 %}
+            <ul class="tracker-archive__list">
+              {% for item in items %}
+                {% if item.stage == "L4" %}
+                  <li id="{{ item.id }}">
+                    <strong>{{ item.name }}</strong>
+                    <span class="stage-badge stage-badge--L4">L4 · {{ item.stage_label }}</span>
+                    <p>{{ item.current_reality }}</p>
+                  </li>
+                {% endif %}
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="tracker-archive__empty">No bottlenecks have reached fleet-wide commodity status yet.</p>
+          {% endif %}
+        </div>
+      </details>
+
+      <aside class="tracker-methodology" aria-label="Methodology and evidence rules">
+        <h2 class="tracker-methodology__title">Methodology &amp; Evidence Rules</h2>
+        <ul class="tracker-methodology__list">
+          <li><strong>No hype-driven stage bumps:</strong> Funding rounds, press releases, and conference roadmap slides never advance a bottleneck&rsquo;s stage.</li>
+          <li><strong>Hardware evidence only:</strong> Stage transitions require peer-reviewed demos, verified silicon tape-outs, foundry capacity ramps, or deployed reliability data.</li>
+          <li><strong>No fake percentages:</strong> Progress is tracked strictly via the L0&ndash;L4 hardware maturity rubric, never arbitrary completion bars.</li>
+          <li><strong>Two-track separation:</strong> Optical interconnects (Track A) and photonic compute (Track B) are audited independently so interconnect adoption is never conflated with optical math.</li>
+        </ul>
+      </aside>
+    </section>
   </div>
+
+  <script>
+    (function () {
+      const app = document.getElementById("tracker-app");
+      if (!app) return;
+
+      const state = {
+        track: "all",
+        stage: "all",
+        sort: "track"
+      };
+
+      const trackBtns = app.querySelectorAll("[data-filter-track]");
+      const stageBtns = app.querySelectorAll("[data-filter-stage]");
+      const sortBtns = app.querySelectorAll("[data-sort-mode]");
+      const tableBody = document.getElementById("tracker-table-body");
+      const emptyFilterMsg = document.getElementById("tracker-empty-filter");
+      const trackGroups = app.querySelectorAll("[data-track-group]");
+      const flatCards = document.getElementById("tracker-flat-cards");
+
+      const originalRows = Array.from(tableBody.querySelectorAll("tr"));
+      const allCards = Array.from(app.querySelectorAll(".bottleneck-card"));
+
+      // Store original parent group for each card so we can restore By Track grouping
+      const cardHome = new Map();
+      allCards.forEach((card) => {
+        cardHome.set(card, card.parentElement);
+      });
+
+      function matchesFilters(el) {
+        const trackMatch = state.track === "all" || el.dataset.track === state.track;
+        const stageMatch = state.stage === "all" || el.dataset.stage === state.stage;
+        return trackMatch && stageMatch;
+      }
+
+      function render() {
+        // 1. Filter & sort table rows
+        const visibleRows = originalRows.filter(matchesFilters);
+        const sortedRows = [...visibleRows];
+
+        if (state.sort === "recent") {
+          sortedRows.sort((a, b) => (b.dataset.updated || "").localeCompare(a.dataset.updated || ""));
+        } else {
+          // Restore original order (by track)
+          sortedRows.sort((a, b) => originalRows.indexOf(a) - originalRows.indexOf(b));
+        }
+
+        originalRows.forEach((row) => {
+          row.hidden = !matchesFilters(row);
+        });
+        sortedRows.forEach((row) => tableBody.appendChild(row));
+        emptyFilterMsg.hidden = visibleRows.length > 0;
+
+        // 2. Filter & sort cards
+        if (state.sort === "recent") {
+          trackGroups.forEach((g) => { g.hidden = true; });
+          flatCards.hidden = false;
+          const visibleCards = allCards
+            .filter(matchesFilters)
+            .sort((a, b) => (b.dataset.updated || "").localeCompare(a.dataset.updated || ""));
+          flatCards.innerHTML = "";
+          visibleCards.forEach((card) => {
+            card.hidden = false;
+            flatCards.appendChild(card);
+          });
+        } else {
+          flatCards.hidden = true;
+          allCards.forEach((card) => {
+            const home = cardHome.get(card);
+            if (card.parentElement !== home) {
+              home.appendChild(card);
+            }
+            card.hidden = !matchesFilters(card);
+          });
+          trackGroups.forEach((group) => {
+            const hasVisible = Array.from(group.querySelectorAll(".bottleneck-card")).some((c) => !c.hidden);
+            group.hidden = !hasVisible;
+          });
+        }
+      }
+
+      function setActive(buttons, activeBtn) {
+        buttons.forEach((btn) => btn.classList.toggle("is-active", btn === activeBtn));
+      }
+
+      trackBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.track = btn.dataset.filterTrack;
+          setActive(trackBtns, btn);
+          render();
+        });
+      });
+
+      stageBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.stage = btn.dataset.filterStage;
+          setActive(stageBtns, btn);
+          render();
+        });
+      });
+
+      sortBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.sort = btn.dataset.sortMode;
+          setActive(sortBtns, btn);
+          render();
+        });
+      });
+
+      // Row click -> smooth scroll to card & brief highlight
+      function jumpToCard(targetId) {
+        const card = document.getElementById(targetId);
+        if (!card || card.hidden) return;
+        card.scrollIntoView({ behavior: "smooth", block: "start" });
+        card.classList.remove("is-highlighted");
+        void card.offsetWidth;
+        card.classList.add("is-highlighted");
+        window.setTimeout(() => card.classList.remove("is-highlighted"), 1800);
+      }
+
+      originalRows.forEach((row) => {
+        row.addEventListener("click", (e) => {
+          if (e.target.closest("a")) {
+            e.preventDefault();
+          }
+          jumpToCard(row.dataset.targetId);
+        });
+        row.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            jumpToCard(row.dataset.targetId);
+          }
+        });
+      });
+    })();
+  </script>
 {% else %}
   <p class="empty-state">Coming soon.</p>
 {% endif %}

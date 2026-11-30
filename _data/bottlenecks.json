@@ -1,1 +1,154 @@
-[]
+{
+  "bottlenecks": [
+    {
+      "id": "cpo-switches",
+      "track": "A",
+      "track_label": "Interconnects & Packaging",
+      "name": "Switch-Level Co-Packaged Optics (CPO)",
+      "stage": "L3",
+      "stage_label": "Constrained Production",
+      "core_metric": "Wall-plug pJ/bit & fleet MTBF",
+      "primary_blocker": "2.5D/3D packaging yield & field serviceability",
+      "why_it_exists": "At 102.4 Tbps and beyond, copper traces and retimed pluggable transceivers hit a severe reach-and-power wall at the switch ASIC perimeter. Moving optical engines onto the switch substrate cuts SerDes power, but turns every optical failure into a package-level reliability event.",
+      "solved_threshold": "≤ 3.5 pJ/bit wall-plug optical I/O at ≥ 100 Tbps/switch with field-replaceable external laser sources and < 100 FIT per optical engine.",
+      "current_reality": "Broadcom Bailly (51.2 Tbps) and NVIDIA Quantum-X/Spectrum-X Photonics switches are entering initial commercial deployments, proving the physics works at rack scale. However, volumes remain gated by CoWoS/COUPE packaging capacity, fiber-attach throughput, and hyperscaler caution around replacing whole switch blades when a single optical port degrades.",
+      "who_to_watch": ["Broadcom", "NVIDIA", "TSMC (COUPE)", "Meta", "Celestica"],
+      "changelog": [
+        {
+          "date": "2026-10-07",
+          "tag": "Production",
+          "note": "Initial 51.2 Tbps and 102.4 Tbps CPO switch platforms shipping in constrained allocations with external laser modules (ELSFP).",
+          "post_url": ""
+        },
+        {
+          "date": "2026-06-18",
+          "tag": "Bottleneck",
+          "note": "Multi-engine switch substrates continue to face multiplicative assembly yield pressure during fiber-array attach and thermal cycling.",
+          "post_url": ""
+        }
+      ]
+    },
+    {
+      "id": "xpu-optical-io",
+      "track": "A",
+      "track_label": "Interconnects & Packaging",
+      "name": "XPU-Adjacent Optical I/O Chiplets & Interposers",
+      "stage": "L2",
+      "stage_label": "Qualification & Sampling",
+      "core_metric": "Tbps/mm shoreline & < 5 pJ/bit",
+      "primary_blocker": "Who absorbs yield risk on the compute package",
+      "why_it_exists": "Scale-up AI domains want GPU-to-GPU memory bandwidth across multiple racks without burning 20–30% of package power on electrical retimers. Integrating photonics next to—or underneath—an expensive compute reticle risks scrapping a $30k+ accelerator die if the optical layer fails.",
+      "solved_threshold": "≥ 4 Tbps/mm shoreline density at < 5 pJ/bit with pre-screened known-good optical dies bonded at > 99.5% post-attach yield.",
+      "current_reality": "Modular UCIe-style optical chiplets (Ayar Labs TeraPHY) and near-packaged optical engines (Lightmatter L200, Celestial AI Photonic Fabric) are sampling and taping out in customer designs. Native active photonic interposers remain behind modular engines in commercial readiness because only modular chiplets can be screened before bonding to the compute ASIC.",
+      "who_to_watch": ["Ayar Labs", "Lightmatter", "Celestial AI", "TSMC", "AMD"],
+      "changelog": [
+        {
+          "date": "2026-11-23",
+          "tag": "Demo",
+          "note": "Modular optical engines lead initial 2026–2027 tape-out wave as foundries and ASIC owners avoid native photonic interposer yield exposure.",
+          "post_url": "/essays/where-should/"
+        },
+        {
+          "date": "2026-04-12",
+          "tag": "Demo",
+          "note": "Multi-terabit optical I/O chiplets demonstrate < 5 pJ/bit over single-mode fiber in lab-scale XPU test vehicles.",
+          "post_url": ""
+        }
+      ]
+    },
+    {
+      "id": "inp-laser-supply",
+      "track": "A",
+      "track_label": "Interconnects & Packaging",
+      "name": "Indium Phosphide (InP) Epitaxy & CW Laser Supply",
+      "stage": "L3",
+      "stage_label": "Constrained Production",
+      "core_metric": "Qualified WPE % & 3\"/4\"/6\" InP wafer starts",
+      "primary_blocker": "Brittle III-V substrate scaling & MOCVD epitaxy bottlenecks",
+      "why_it_exists": "Silicon cannot lase efficiently, so every silicon photonics link still depends on Indium Phosphide (InP) continuous-wave (CW) or electro-absorption modulated lasers (EMLs). Scaling from pluggables to multi-wavelength CPO multiplies laser channel counts per cluster while InP fabs still run largely on 3-inch and 4-inch wafers.",
+      "solved_threshold": "Multi-sourced 6-inch InP wafer capacity delivering > 25% wall-plug efficiency CW lasers at < $0.50/100G channel.",
+      "current_reality": "200G/lane EMLs and high-power CW lasers for external laser modules remain on multi-quarter allocation across tier-1 optical vendors. Transitioning epitaxial lines to 6-inch InP substrates is underway, but defectivity and yield learning curves keep upstream supply tight.",
+      "who_to_watch": ["Lumentum", "Coherent", "Broadcom", "Sumitomo Electric", "MACOM"],
+      "changelog": [
+        {
+          "date": "2026-09-14",
+          "tag": "Bottleneck",
+          "note": "200G EML and high-power CW laser allocations remain tight as AI cluster optical attach rates outpace InP epitaxy expansions.",
+          "post_url": ""
+        }
+      ]
+    },
+    {
+      "id": "known-good-optical-die",
+      "track": "A",
+      "track_label": "Interconnects & Packaging",
+      "name": "Wafer-Level Photonic KGD & Automated Fiber Attach",
+      "stage": "L2",
+      "stage_label": "Qualification & Sampling",
+      "core_metric": "dB insertion loss & UPH test throughput",
+      "primary_blocker": "Sub-micron optical probing speed & thermal-cycle FAU drift",
+      "why_it_exists": "Electrical dies are tested cheaply at wafer sort with probe cards; photonic dies require sub-micron optical alignment to inject and measure light before dicing. After dicing, attaching dozens of fibers to a 2.5D/3D package without reflow or thermal-cycling misalignment remains slow and capital-intensive.",
+      "solved_threshold": "Automated wafer-level optical probing at < 5 sec/die and passive/self-aligned fiber attach with < 0.8 dB total coupling loss across -40°C to +85°C.",
+      "current_reality": "Foundries and OSATs have deployed wafer-level grating-coupler probers for pilot lines, but throughput still lags electrical wafer sort by an order of magnitude. Detachable optical connectors and reflow-compatible fiber array units (FAUs) are in qualification to eliminate permanent pigtail handling bottlenecks.",
+      "who_to_watch": ["FormFactor", "MPI", "Senko", "Corning", "ASE Group"],
+      "changelog": [
+        {
+          "date": "2026-08-03",
+          "tag": "Demo",
+          "note": "Detachable, reflow-tolerant optical connector architectures enter OSAT reliability qualification for 2.5D optical engines.",
+          "post_url": ""
+        }
+      ]
+    },
+    {
+      "id": "analog-photonic-matmul",
+      "track": "B",
+      "track_label": "Photonic Compute",
+      "name": "Analog Photonic Matrix-Multiply Accelerators",
+      "stage": "L1",
+      "stage_label": "Integrated Prototype",
+      "core_metric": "Effective ENOB & TOPS/W (incl. DAC/ADC)",
+      "primary_blocker": "O-E-O data-converter energy & thermal phase drift",
+      "why_it_exists": "Doing linear algebra with interfering light waves can achieve sub-nanosecond latency in the optical core, but digital AI weights and activations must cross DACs and ADCs on every layer boundary. At 8-bit or higher precision, converter power and thermal crosstalk in Mach-Zehnder or microring meshes erase most of the optical core's energy advantage.",
+      "solved_threshold": "End-to-end ≥ 8-bit ENOB matrix execution at > 5× system-level TOPS/W over co-node CMOS GPUs including all DAC/ADC, SRAM, and laser overhead.",
+      "current_reality": "Multiple startups and university groups have taped out integrated silicon photonic tensor cores running small inference benchmarks and Ising/optimization workloads. None have demonstrated an end-to-end accuracy- and energy-competitive replacement for general-purpose digital transformer training or inference at rack scale, prompting several players to pivot toward optical interconnects.",
+      "who_to_watch": ["Lightelligence", "Q.ANT", "MIT (Soljačić/Englund)", "EPFL"],
+      "changelog": [
+        {
+          "date": "2026-07-22",
+          "tag": "Setback",
+          "note": "Commercial photonic compute roadmaps continue shifting toward optical switching and interconnect fabrics where digital precision penalties do not apply.",
+          "post_url": ""
+        },
+        {
+          "date": "2026-03-11",
+          "tag": "Paper",
+          "note": "Integrated thin-film lithium niobate and SiPh tensor prototypes demonstrate GHz-rate modulation, though system-level energy remains dominated by electronics.",
+          "post_url": ""
+        }
+      ]
+    },
+    {
+      "id": "nonvolatile-photonic-memory",
+      "track": "B",
+      "track_label": "Photonic Compute",
+      "name": "Nonvolatile Photonic Weights & Neuromorphic Memory",
+      "stage": "L0",
+      "stage_label": "Physics / Benchtop",
+      "core_metric": "Retention (hrs), endurance cycles & Δλ/pulse",
+      "primary_blocker": "Exfoliated 2D/PCM integration & wafer-scale endurance",
+      "why_it_exists": "Photonics excels at moving and mixing light, but holding a weight in a microring today requires continuous thermo-optic heater power. Without a low-loss, nonvolatile optical memory element integrated onto standard silicon waveguides, photonic compute arrays burn static power just to remember their own weights.",
+      "solved_threshold": "CMOS-backend-compatible wafer-scale nonvolatile phase shifter with < 0.05 dB insertion loss, > 10⁸ switching cycles, and 5-bit reproducible levels.",
+      "current_reality": "Phase-change materials (GST/GSST) and ferroionic 2D crystals like CuCrP₂S₆ (CCPS) have demonstrated promising resonance shifts, volatile decay, and 24-hour retention on isolated silicon microrings. However, current demos rely on manually exfoliated flakes or small-area benchtop devices—far from wafer-scale foundry integration or multi-layer array endurance.",
+      "who_to_watch": ["NYU Abu Dhabi", "University of Münster", "University of Oxford", "IMEC"],
+      "changelog": [
+        {
+          "date": "2026-11-28",
+          "tag": "Paper",
+          "note": "Exfoliated CuCrP₂S₆ (CCPS) on a 45 µm silicon microring shows combined 27–29 s volatile leak and 24 h persistent resonance shift via copper-ion drift.",
+          "post_url": "/essays/a-ring/"
+        }
+      ]
+    }
+  ]
+}
