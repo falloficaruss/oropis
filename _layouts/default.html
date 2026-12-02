@@ -24,6 +24,37 @@
     <script>
       document.addEventListener("DOMContentLoaded", function () {
         if (typeof renderMathInElement !== "function") return;
+        var blockTags = /^(P|DIV|ARTICLE|SECTION|MAIN|BLOCKQUOTE|LI|H[1-6]|UL|OL|TABLE|PRE|FIGURE|HR)$/;
+        var skipTags = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, PRE: 1, CODE: 1, NOSCRIPT: 1 };
+        function isBlockBoundary(node) {
+          if (!node) return true;
+          if (node.nodeType === 3) return !node.nodeValue.trim();
+          return node.nodeType === 1 && blockTags.test(node.tagName);
+        }
+        var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+        var textNodes = [];
+        var n;
+        while ((n = walker.nextNode())) {
+          if (n.nodeValue.indexOf("$$") === -1) continue;
+          var p = n.parentElement;
+          if (!p || skipTags[p.tagName]) continue;
+          textNodes.push(n);
+        }
+        textNodes.forEach(function (node) {
+          var trimmed = node.nodeValue.trim();
+          var isSingleDisplay =
+            trimmed.length > 4 &&
+            trimmed.slice(0, 2) === "$$" &&
+            trimmed.slice(-2) === "$$" &&
+            trimmed.indexOf("$$", 2) === trimmed.length - 2 &&
+            isBlockBoundary(node.previousSibling) &&
+            isBlockBoundary(node.nextSibling);
+          if (!isSingleDisplay) {
+            node.nodeValue = node.nodeValue.replace(/\$\$([\s\S]+?)\$\$/g, function (_, expr) {
+              return "\\(" + expr + "\\)";
+            });
+          }
+        });
         renderMathInElement(document.body, {
           delimiters: [
             { left: "$$", right: "$$", display: true },
