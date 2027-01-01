@@ -22,7 +22,7 @@ I’d be grateful to the reader who pointed it out to me on Wednesday morning. I
 
 The essay, in this example, goes out on Tuesday.
 
-I’m quite happy to use AI in writing Oropis. I also used it to illustrate the first six essays. I decide what to publish and take responsibility for every word of it.
+I’m quite happy to use AI in writing Oropis. I decide what to publish and take responsibility for every word of it.
 
 By all means [write to me](#contact) on Wednesday.
 
