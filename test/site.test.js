@@ -52,6 +52,10 @@ test('each post has a reader page, an index entry and a URL in the sitemap', () 
 test('the About page and reading policies are linked and separate from the essay feed', () => {
   const about = read('/about/');
   assert.ok(about.includes('Abhishek Shinde'));
+  assert.match(about, /Junior Research Scientist at <a [^>]*>Cradle<\/a>/);
+  assert.match(about, /Research Intern at <a [^>]*>Stability AI<\/a>/);
+  assert.match(about, /maintainer of <a [^>]*>Project Mesa<\/a>/);
+  assert.ok(about.includes('Google Summer of Code in 2026'));
   assert.ok(about.includes('href="mailto:abhishek.shinde@oropis.com"'));
   assert.ok(about.includes('href="#author"'));
   assert.ok(about.includes('href="#contact"'));

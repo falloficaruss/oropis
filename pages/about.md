@@ -8,9 +8,11 @@ You can read [every essay](/writing/) for free, here or in full via [RSS](/feed.
 
 ## Author
 
-I’m [Abhishek Shinde](https://www.linkedin.com/in/falloficaruss/), an AI engineer based in Pune, India.
+I’m [Abhishek Shinde](https://www.linkedin.com/in/falloficaruss/). I live in Pune, India, and work remotely as a Junior Research Scientist at [Cradle](https://www.cradle.bio/), where I help build and evaluate AI systems for protein engineering.
 
-In 2026 I worked on Mesa, an open-source Python library for building simulations, as part of [Google Summer of Code](https://gist.github.com/falloficaruss/50188788e106cb766d4764fbbfe3d491). I rewrote the part of Mesa that lets a group act as a participant in a simulation. A person can belong to a household and work for a company, for instance. You might be interested in a decision made by any one of the three.
+I’m also a maintainer of [Project Mesa](https://mesa.readthedocs.io/), an open-source Python library for building simulations. I joined the project through [Google Summer of Code in 2026](https://gist.github.com/falloficaruss/50188788e106cb766d4764fbbfe3d491). I redesigned how Mesa handles groups so you can model the decisions of a person, the household they belong to and the company they work for, all in the same simulation.
+
+Before that, I was a Research Intern at [Stability AI](https://stability.ai/). I ran large-scale experiments called ablation studies. You change or remove one part of a model to see how much difference it makes. I’ve found this a useful thing to do with paragraphs, too.
 
 ## On AI
 
@@ -22,7 +24,7 @@ I’m also rather fond of [an Indian delivery service](/writing/whats-a-missed-c
 
 ## Independence
 
-I run Oropis myself and pay its bills. I have no sponsors.
+I write in a personal capacity. I run Oropis myself, pay its bills and have no sponsors.
 
 I link to the filings, reporting, research and occasional instruction manual behind each essay so you can check my reasoning. I used AI to illustrate the first six essays.
 
