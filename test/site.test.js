@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import sharp from 'sharp';
 import { loadPosts, parsePost, escape } from '../src/posts.js';
-import { blurb, home as renderHome, newsletter, newsletterUrl, origin } from '../src/pages.js';
+import { blurb, home as renderHome, newsletter, substackPublication, origin } from '../src/pages.js';
 import { imageWidths } from '../src/covers.js';
 import { search } from '../public/assets/search.js';
 
@@ -75,20 +75,35 @@ test('the feed lists the latest 20 or fewer posts once each, in order', () => {
   assert.deepEqual(dates, posts.slice(0, 20).map(p => new Date(p.iso).toUTCString()));
 });
 
-test('newsletter links open a public signup page only when configured', () => {
+test('the Substack form starts inactive and has a direct signup link', () => {
   assert.equal(newsletter(''), '');
-  const signup = newsletter('https://letters.example.org/subscribe');
-  assert.ok(signup.includes('href="https://letters.example.org/subscribe"'));
+  const signup = newsletter('example-newsletter');
+  assert.match(signup, /<details id="newsletter">\s*<summary>Get Oropis by email/);
+  const frame = signup.match(/<template>\s*(<iframe [^>]*><\/iframe>)\s*<\/template>/)?.[1];
+  assert.ok(frame?.includes('src="https://example-newsletter.substack.com/embed?v=1"'));
+  assert.ok(frame.includes('title="Subscribe to the free Oropis newsletter on Substack"'));
+  assert.ok(frame.includes('referrerpolicy="no-referrer"'));
+  assert.ok(signup.includes('href="https://example-newsletter.substack.com/subscribe?v=1"'));
   assert.ok(signup.includes('target="_blank" rel="noopener noreferrer"'));
-  for (const invalid of ['http://letters.example.org', 'javascript:void(0)',
-    'https://someone@letters.example.org', 'https://letters.example.org/?token=123']) {
-    assert.throws(() => newsletter(invalid), /public HTTPS/);
+  assert.doesNotMatch(signup, /<form|<script/);
+  for (const invalid of ['@name', 'https://example.org/', 'name.substack.com', 'a/subscribe',
+    'name?token=123', 'name" onload="x', '-invalid', 'invalid-', 'a'.repeat(64)]) {
+    assert.throws(() => newsletter(invalid), /publication name/);
   }
-  for (const path of ['/', ...posts.map(p => p.path)]) {
+});
+
+test('only the homepage and essay footers offer the configured signup form', () => {
+  for (const path of pages) {
     const page = read(path);
-    assert.equal(page.includes('id="newsletter"'), Boolean(newsletterUrl));
-    if (newsletterUrl) assert.ok(page.includes(newsletter()));
-    assert.doesNotMatch(page, /<iframe|<form/);
+    const enabled = Boolean(substackPublication) && (path === '/' || posts.some(p => p.path === path));
+    assert.equal((page.match(/id="newsletter"/g) || []).length, enabled ? 1 : 0);
+    assert.equal((page.match(/<iframe/g) || []).length, enabled ? 1 : 0);
+    if (enabled) assert.ok(page.includes(newsletter()));
+  }
+  assert.doesNotMatch(feed, /<iframe|&lt;iframe/);
+  if (substackPublication) {
+    assert.ok(read('/about/').includes('href="/#newsletter"'));
+    assert.ok(read('/privacy/').includes('href="https://substack.com/privacy"'));
   }
 });
 

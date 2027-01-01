@@ -27,9 +27,11 @@ Use the magnifying glass or press `/` to search titles, summaries and full text.
 
 ## Connect a newsletter
 
-Set `newsletterUrl` in [src/pages.js](src/pages.js) to the public HTTPS signup page. Leave it empty until the publication is ready. The link opens in a new tab near the homepage footer and below every essay. No external scripts or account keys are needed. Update [About](pages/about.md) and [Privacy](pages/privacy.md) when activating a provider.
+Share [oropis.com/#newsletter](https://oropis.com/#newsletter) to take a reader straight to the form. The publication is [Oropis on Substack](https://oropismedia.substack.com/). Keep **Show pub logo on embed** off under **Settings → Growth features** for the [compact form](https://support.substack.com/hc/en-us/articles/360041759232-Can-I-embed-a-signup-form-for-my-Substack-publication). Publishing and subscriber management happen in Substack. Keep account keys, subscriber lists and sign-in links out of the repository.
 
-For [Substack](https://substack.com/resources/newsletters), use the [public signup link](https://support.substack.com/hc/en-us/articles/360037830631-How-do-readers-subscribe-to-my-Substack-publication) ending in `/subscribe`. The default publication address is sufficient. Leave the domain pointed at GitHub Pages.
+**Get Oropis by email** opens a Substack form on the homepage and at the end of each essay. The browser contacts Substack only when a visitor opens the form. A [direct signup link](https://support.substack.com/hc/en-us/articles/360037830631-How-do-readers-subscribe-to-my-Substack-publication) opens in a new tab even if the embedded form is blocked or JavaScript is disabled. Leave the domain pointed at GitHub Pages.
+
+If your publication moves, update `substackPublication` in [src/pages.js](src/pages.js) with just the part before `.substack.com`. To turn signup off, clear it and remove the newsletter link from [About](pages/about.md). Review [Privacy](pages/privacy.md) whenever the provider changes.
 
 Write a short introduction linking to the original essay. [Send a test email](https://support.substack.com/hc/en-us/articles/360037832371-How-do-I-send-a-test-email-of-a-post-on-Substack) to yourself before publishing the issue in Substack. Publishing to GitHub Pages never sends email.
 

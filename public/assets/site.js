@@ -21,6 +21,14 @@ document.addEventListener('click', event => {
 });
 window.addEventListener('pageshow', () => document.documentElement.classList.remove('local-scroll'));
 
+// Contact Substack only when a reader chooses to open the signup form.
+const newsletter = document.querySelector('#newsletter');
+newsletter?.addEventListener('toggle', () => {
+  const template = newsletter.querySelector('template');
+  if (newsletter.open && template) template.replaceWith(template.content);
+});
+if (newsletter && location.hash === '#newsletter') newsletter.open = true;
+
 const copy = document.querySelector('[data-copy]');
 if (copy && navigator.clipboard?.writeText) {
   const label = copy.textContent;

@@ -12,8 +12,8 @@ const cssVersion = version('site.css');
 const jsVersion = version('site.js');
 const searchVersion = version('search.js');
 const instagram = 'https://www.instagram.com/oropismedia/';
-// Set this to the public signup page once the publication is ready.
-export const newsletterUrl = '';
+// Only the part before .substack.com in the publication's public address.
+export const substackPublication = 'oropismedia';
 const tab = 'target="_blank" rel="noopener noreferrer" aria-describedby="new-tab"';
 const wordmark = `<a class="brand" href="/" ${tab}><img src="/assets/oropis.webp" width="112" height="38" alt="Oropis"></a>`;
 const monogram = '<img class="seal" src="/favicon-96.png" width="32" height="32" alt="">';
@@ -134,13 +134,21 @@ function picture({ image, alt }, mode) {
   </div>`;
 }
 
-export function newsletter(link = newsletterUrl) {
-  if (!link) return '';
-  const url = new URL(link);
-  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
-    throw new Error('Use the public HTTPS signup link without credentials or tracking parameters.');
+export function newsletter(publication = substackPublication) {
+  if (!publication) return '';
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(publication)) {
+    throw new Error('Use only the publication name before .substack.com.');
   }
-  return `<a id="newsletter" href="${html(url.href)}" ${tab}>Subscribe to the Oropis newsletter <span aria-hidden="true">↗</span></a>`;
+  // Version both URLs to avoid the cached 404 from before this publication existed.
+  const base = `https://${publication}.substack.com`;
+  return `<details id="newsletter">
+          <summary>Get Oropis by email <span aria-hidden="true">+</span></summary>
+          <template>
+            <iframe title="Subscribe to the free Oropis newsletter on Substack" src="${base}/embed?v=1"
+              width="480" height="150" referrerpolicy="no-referrer"></iframe>
+          </template>
+          <a class="mono" href="${base}/subscribe?v=1" ${tab}>Subscribe on Substack ↗</a>
+        </details>`;
 }
 
 function gallery(posts) {

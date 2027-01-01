@@ -4,7 +4,7 @@ I started Oropis because I wanted a place to put my opinions in writing. One of 
 
 I’m particularly interested in artificial intelligence, robotics, quantum computing and startups. A question I keep coming back to is who, having seen a perfectly splendid demonstration, is going to buy the thing.
 
-You can read [every essay](/writing/) for free, here or in full via [RSS](/feed.xml). I’m also putting together the Oropis newsletter. I may add a paid tier in the future.
+You can read [every essay](/writing/) for free, here or in full via [RSS](/feed.xml). You can also [subscribe to the Oropis newsletter](/#newsletter) for a short note from me and a link to the essay. I may add a paid tier in the future.
 
 ## Author
 
