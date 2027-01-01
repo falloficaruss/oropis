@@ -10,7 +10,10 @@ const label = 'Oropis';
 const version = file => createHash('sha256').update(readFileSync('public/assets/' + file)).digest('hex').slice(0, 10);
 const cssVersion = version('site.css');
 const jsVersion = version('site.js');
+const searchVersion = version('search.js');
 const instagram = 'https://www.instagram.com/oropismedia/';
+// Set this to the public signup page once the publication is ready.
+export const newsletterUrl = '';
 const tab = 'target="_blank" rel="noopener noreferrer" aria-describedby="new-tab"';
 const wordmark = `<a class="brand" href="/" ${tab}><img src="/assets/oropis.webp" width="112" height="38" alt="Oropis"></a>`;
 const monogram = '<img class="seal" src="/favicon-96.png" width="32" height="32" alt="">';
@@ -19,18 +22,23 @@ const camera = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stro
           <circle cx="12" cy="12" r="4.6"/>
           <circle cx="17.6" cy="6.4" r="1.2" fill="currentColor" stroke="none"/>
         </svg>`;
+const magnifier = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="10.25" cy="10.25" r="7.25"/>
+          <path d="m15.5 15.5 6 6" stroke-linecap="round"/>
+        </svg>`;
 const publisher = {
   '@type': 'Organization', name: label, url: origin + '/',
   logo: origin + '/apple-touch-icon.png', sameAs: [instagram],
 };
+const pageTypes = { '/': 'WebSite', '/about/': 'AboutPage', '/writing/': 'CollectionPage' };
 
 function page({ path, title, description = blurb, article, cover = article?.cover, content, noindex = false }) {
-  const name = title ? title + ' · Oropis' : label;
+  const name = title && path !== '/about/' ? title + ' · Oropis' : title || label;
   const url = origin + path;
-  const share = origin + artwork + cover.image + '.jpg';
+  const share = origin + (cover ? artwork + cover.image + '.jpg' : '/assets/oropis.jpg');
   const structured = {
     '@context': 'https://schema.org',
-    '@type': article ? 'BlogPosting' : 'WebSite',
+    '@type': article ? 'BlogPosting' : pageTypes[path] || 'WebPage',
     name, url, description, image: share, publisher,
     ...(article && {
       headline: article.title,
@@ -61,13 +69,14 @@ function page({ path, title, description = blurb, article, cover = article?.cove
   <meta property="og:url" content="${url}">
   <meta property="og:description" content="${html(description)}">
   <meta property="og:image" content="${share}">
-  <meta property="og:image:alt" content="${html(cover.alt)}">
+  <meta property="og:image:alt" content="${html(cover?.alt ?? 'The Oropis wordmark in burnt orange on ivory.')}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   ${article ? `<meta property="article:published_time" content="${article.iso}">` : ''}
   ${noindex ? '' : `<script type="application/ld+json">${JSON.stringify(structured).replaceAll('<', '\\u003c')}</script>`}
   <script src="/assets/site.js?v=${jsVersion}" defer></script>
+  <script src="/assets/search.js?v=${searchVersion}" type="module"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -77,15 +86,33 @@ function page({ path, title, description = blurb, article, cover = article?.cove
     <nav aria-label="Main">
       <a href="/#writing" ${tab}>Writing</a>
       <a href="/writing/" ${tab}${path === '/writing/' ? ' aria-current="page"' : ''}>Index</a>
-      <a href="/#info" ${tab}>Info</a>
+      <a href="/about/" ${tab}${path === '/about/' ? ' aria-current="page"' : ''}>About</a>
       <a class="instagram" href="${instagram}" ${tab} aria-label="Instagram, @oropismedia">${camera}</a>
+      <button class="search-toggle" type="button" aria-label="Search essays" title="Search essays (/)" aria-controls="search" aria-haspopup="dialog" hidden>${magnifier}</button>
     </nav>
   </header>
   <main id="main">${content}</main>
   <footer class="colophon mono">
     <span>© ${new Date().getUTCFullYear()} Oropis</span>
+    <div class="links">
+      <a href="/privacy/" ${tab}>Privacy</a>
+      <a href="/terms/" ${tab}>Terms</a>
+    </div>
     <a href="#top">Back to top ↑</a>
   </footer>
+  <dialog id="search" aria-label="Search essays">
+    <div class="search-input">
+      ${magnifier}
+      <input type="text" role="searchbox" inputmode="search" id="query" placeholder="Search essays" aria-label="Search essays" autocomplete="off" maxlength="120" enterkeyhint="search" autofocus>
+      <button type="button" class="clear-search mono">Clear</button>
+      <button type="button" class="close-search" aria-label="Close search">
+        <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg>
+      </button>
+    </div>
+    <p id="matches" class="mono" role="status"></p>
+    <ul id="results"></ul>
+    <p class="search-fallback" hidden>Browse the <a href="/writing/" ${tab}>writing index</a>.</p>
+  </dialog>
 </body>
 </html>
 `;
@@ -96,15 +123,24 @@ function picture({ image, alt }, mode) {
   const lazy = mode === 'thumb';
   const sizes = {
     feature: '(max-width: 860px) calc(100vw - 40px), min(58vw, 760px)',
-    banner: '(max-width: 860px) calc(100vw - 40px), min(100vw - 80px, 1080px)',
+    banner: '(max-width: 860px) calc(100vw - 40px), min(100vw - 80px, 1280px)',
     thumb: 'auto, (max-width: 480px) calc(100vw - 40px), (max-width: 860px) 48vw, min(46vw, 620px)',
   };
   const sources = imageWidths.map(w => `${file}-${w}.webp ${w}w`).join(', ');
   return `<div class="plate ${mode}">
     <img src="${file}-768.webp" srcset="${sources}"
       sizes="${sizes[mode]}" alt="${lazy ? '' : html(alt)}" width="1536" height="1024"
-      ${lazy ? 'loading="lazy" decoding="async"' : 'fetchpriority="high"'}>
+      ${lazy ? 'loading="lazy"' : 'fetchpriority="high"'}>
   </div>`;
+}
+
+export function newsletter(link = newsletterUrl) {
+  if (!link) return '';
+  const url = new URL(link);
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
+    throw new Error('Use the public HTTPS signup link without credentials or tracking parameters.');
+  }
+  return `<a id="newsletter" href="${html(url.href)}" ${tab}>Subscribe to the Oropis newsletter <span aria-hidden="true">↗</span></a>`;
 }
 
 function gallery(posts) {
@@ -154,6 +190,7 @@ export function home(posts) {
       <div class="welcome">
         ${monogram}
         <p>${blurb}</p>
+        ${newsletter()}
         <div class="links mono">
           <a href="${instagram}" ${tab} aria-label="Instagram, @oropismedia">@oropismedia</a>
           <a href="/writing/" ${tab} data-random>Browse index</a>
@@ -183,6 +220,7 @@ export function essay(post, related) {
       </div>
       <footer class="post-end">
         ${monogram}
+        ${newsletter()}
         <div class="links mono">
           <a href="/writing/" ${tab}>All writing</a>
           <button type="button" data-copy="essay" hidden>Copy link</button>
@@ -198,7 +236,6 @@ export function indexPage(posts) {
   const years = [...new Set(posts.map(p => p.iso.slice(0, 4)))];
   return page({
     path: '/writing/',
-    cover: posts[0].cover,
     title: 'Writing index',
     description: 'An index of all essays published on Oropis, organised by year.',
     content: `
@@ -221,10 +258,31 @@ export function indexPage(posts) {
   });
 }
 
-export function notFound(cover) {
+export function infoPage({ slug, title, description }, { html: body, sections }) {
+  const isAbout = slug === 'about';
+  return page({
+    path: `/${slug}/`,
+    title,
+    description,
+    content: `
+    <article class="info-page">
+      <header class="heading">
+        ${monogram}
+        <h1>${html(title)}</h1>
+        ${isAbout ? `<nav class="links mono" aria-label="On this page">
+          ${sections.map(({ id, title }) => `<a href="#${id}">${html(title)}</a>`).join('\n          ')}
+        </nav>` : ''}
+      </header>
+      <div class="prose">
+        ${body}
+      </div>
+    </article>`,
+  });
+}
+
+export function notFound() {
   return page({
     path: '/404.html',
-    cover,
     title: 'Page not found',
     noindex: true,
     content: `

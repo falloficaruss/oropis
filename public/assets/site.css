@@ -108,13 +108,13 @@ button {
 .seal { border-radius: 6px; }
 .masthead nav, .links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
 .masthead a, .colophon a, .entry a, .lead a, .year a { text-decoration: none; }
-.instagram { display: grid; justify-items: center; min-width: 24px; }
-.instagram:hover { color: var(--accent); }
+.instagram, .search-toggle:not([hidden]) { display: grid; place-items: center; min-width: 24px; }
+.instagram:hover, .search-toggle:hover { color: var(--accent); }
 .masthead nav a:is(:hover, [aria-current]), .colophon a:hover, .year a:hover h3 {
   text-decoration: underline 1px;
   text-underline-offset: .19em;
 }
-.masthead a, .links > *, .colophon a {
+.masthead a, .search-toggle, .links > *, .colophon a {
   padding-block: 6px;
   margin-block: -6px;
 }
@@ -124,6 +124,60 @@ button {
   color: var(--dim);
   border-top: 1px solid var(--rule);
 }
+
+/* Essay search */
+html:has(#search[open]) { overflow: hidden; }
+#search {
+  width: min(42rem, 100% - 2 * var(--margin));
+  margin: min(10dvh, 96px) auto auto;
+  border: none;
+  border-radius: var(--radius);
+  color: inherit;
+  padding: 0;
+  background: white;
+  max-height: 80dvh;
+  box-shadow: 0 16px 80px #24150630;
+}
+#search::backdrop { background: rgb(20 15 9 / .36); }
+.search-input {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--rule);
+}
+.search-input:focus-within { border-color: var(--accent); }
+#query {
+  font: inherit;
+  font-size: 1.375rem;
+  width: 0;
+  flex: 1;
+  padding: 4px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+}
+#query::placeholder { color: var(--dim); }
+.search-input button { display: grid; padding: 6px; margin-right: -6px; }
+.search-input button:hover { color: var(--accent); }
+.search-input .clear-search { color: var(--dim); }
+#query:placeholder-shown + .clear-search { display: none; }
+#matches { padding: 20px 24px 12px; color: var(--dim); }
+#results { list-style: none; padding: 0; overflow-y: auto; max-height: calc(80dvh - 128px); }
+#results a {
+  display: block;
+  padding: 14px 24px;
+  text-decoration: none;
+  outline-offset: -3px;
+  overflow-wrap: anywhere;
+}
+#results li + li { border-top: 1px solid var(--rule); }
+#results a:is(:hover, :focus-visible) { background: #faf7f2; }
+#results span { font-size: 1.25rem; line-height: 1.25; letter-spacing: -.02em; }
+#results p { margin-top: 4px; color: var(--dim); }
+#results p:not(.mono) { font-size: 1rem; line-height: 1.45; color: #46423c; }
+#results mark { background: #ffdfc6; color: inherit; }
+.search-fallback { padding: 0 24px 24px; }
 
 /* Latest essay */
 .lead {
@@ -238,7 +292,6 @@ button {
 }
 .heading .mono { color: var(--dim); }
 .heading h1 { max-width: 34em; font-size: clamp(1.5rem, 5vw, 2rem); }
-.banner { max-width: 1080px; margin-inline: auto; }
 .prose {
   max-width: 32em;
   margin: 40px auto 0;
@@ -262,6 +315,37 @@ button {
 .prose pre { overflow: auto; padding: 1em; background: #f5f5f3; }
 .prose a:hover { color: var(--accent); }
 .post-end { margin-top: 56px; gap: 24px; }
+
+/* Newsletter */
+#newsletter {
+  padding: 8px 0;
+  color: var(--accent);
+  text-decoration-color: currentColor;
+  text-underline-offset: .24em;
+  text-wrap: balance;
+}
+#newsletter:hover { color: inherit; }
+
+/* About and site policies */
+.info-page .heading { gap: 20px; padding: 64px 0 0; }
+.info-page .links { justify-content: center; row-gap: 16px; }
+.info-page .prose { margin-top: 44px; }
+.info-page .prose h2:target { color: var(--accent); }
+
+@media (min-width: 861px) {
+  .post .heading { gap: 14px; padding-block: 40px 44px; }
+  .post .heading h1 { font-size: clamp(2.25rem, 3.3vw, 3.25rem); }
+  .prose {
+    font-size: clamp(1.25rem, 1rem + .4vw, 1.5rem);
+    line-height: 1.55;
+    max-width: 38.5em;
+    margin-top: 56px;
+  }
+  .prose h2 { font-size: 1.45em; }
+  .prose h3 { font-size: 1.2em; }
+  .info-page .prose { max-width: 34em; }
+  .info-page .heading h1 { font-size: 2.5rem; }
+}
 
 /* Text index */
 .catalogue { max-width: 900px; margin-inline: auto; }
@@ -304,7 +388,12 @@ button {
   .year h3 { text-wrap: pretty; }
 }
 @media (max-width: 540px) {
-  .masthead nav { column-gap: 12px; }
+  .masthead nav { column-gap: 11px; }
+  #search { width: calc(100% - 24px); margin-top: 12px; max-height: calc(100dvh - 24px); }
+  .search-input { gap: 10px; padding: 12px 16px; }
+  #query { font-size: 1.125rem; }
+  #results { max-height: calc(100dvh - 145px); }
+  #matches, #results a, .search-fallback { padding-inline: 16px; }
   .lead { padding-block: 4px 56px; }
   .lead h1 { font-size: clamp(2.125rem, 10.5vw, 3rem); }
   .section h2 { font-size: 1.625rem; }
@@ -312,19 +401,24 @@ button {
   .links { column-gap: 16px; }
   .welcome .links { display: grid; grid-template-columns: auto auto; gap: 16px 24px; }
   .catalogue .heading { padding-block: 40px 56px; }
+  .info-page .heading { padding-top: 36px; }
+  .info-page .links { column-gap: 12px; font-size: clamp(.75rem, 3.4vw, .875rem); }
+  .colophon { display: grid; grid-template-columns: 1fr auto; row-gap: 18px; }
+  .colophon .links { grid-column: 1 / -1; grid-row: 2; }
 }
 @media (max-width: 480px) {
   .gallery { grid-template-columns: 1fr; }
 }
-@media (max-width: 380px) {
+@media (max-width: 390px) {
   :root { --margin: 16px; }
   .masthead { column-gap: 6px; }
-  .masthead nav { column-gap: 10px; font-size: .8125rem; }
+  .masthead nav { column-gap: 9px; font-size: .8125rem; }
   .brand { width: 92px; }
 }
-@media (max-width: 340px) {
-  .masthead nav { column-gap: 8px; font-size: .75rem; }
-  .brand { width: 86px; }
+@media (max-width: 355px) {
+  .masthead nav { column-gap: 6px; font-size: .75rem; }
+  .brand { width: 80px; }
+  .info-page .links { column-gap: 9px; }
 }
 @media (max-width: 360px) {
   .welcome .links, .post-end .links, .dateline, .read-line { column-gap: 12px; font-size: .8125rem; }
@@ -347,7 +441,7 @@ button {
 }
 
 @media print {
-  .masthead, .plate, .post-end, .post + .section, .colophon, .skip, .links { display: none; }
+  .masthead, .plate, .post-end, .post ~ .section, .colophon, .skip, .links, #search, #newsletter { display: none; }
   body { font-size: 11pt; }
   body > main, .prose { width: auto; max-width: none; }
   .heading { padding-block: 0 1em; }

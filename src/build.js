@@ -1,11 +1,25 @@
-import { cpSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
-import { loadPosts, escape } from './posts.js';
-import { home, essay, indexPage, notFound, origin, blurb } from './pages.js';
+import { loadPosts, renderProse, escape } from './posts.js';
+import { home, essay, indexPage, infoPage, notFound, origin, blurb } from './pages.js';
 import { imageWidths } from './covers.js';
 
 const posts = loadPosts();
 const output = '.building';
+const pages = [
+  {
+    slug: 'about', title: 'About Oropis',
+    description: 'About Abhishek Shinde and the essays he writes on the business of technology.',
+  },
+  {
+    slug: 'privacy', title: 'Privacy policy',
+    description: 'How Oropis handles visits, external links and correspondence.',
+  },
+  {
+    slug: 'terms', title: 'Terms of use',
+    description: 'Reading, sharing and republishing Oropis essays and illustrations.',
+  },
+];
 
 function write(path, body) {
   const file = output + path + (path.endsWith('/') ? 'index.html' : '');
@@ -49,9 +63,12 @@ cpSync('public', output, { recursive: true });
 mkdirSync(output + '/assets/art', { recursive: true });
 // Use the original brand files as inputs. Only the web-sized versions are published.
 const monogram = sharp('art/brand/o.png');
+const logo = sharp('art/brand/oropis.png');
+const wordmark = await logo.clone().resize(760).png().toBuffer();
 await Promise.all([
-  sharp('art/brand/oropis.png').resize(448).webp({ lossless: true })
-    .toFile(output + '/assets/oropis.webp'),
+  logo.resize(448).webp({ lossless: true }).toFile(output + '/assets/oropis.webp'),
+  sharp({ create: { width: 1200, height: 630, channels: 3, background: '#fffaf1' } })
+    .composite([{ input: wordmark }]).jpeg({ quality: 94 }).toFile(output + '/assets/oropis.jpg'),
   monogram.clone().resize(32).png().toFile(output + '/favicon-32.png'),
   monogram.clone().resize(96).png().toFile(output + '/favicon-96.png'),
   monogram.clone().resize(180).png().toFile(output + '/apple-touch-icon.png'),
@@ -61,7 +78,13 @@ await Promise.all([...images.values()].map(renderArt));
 
 write('/', home(posts));
 write('/writing/', indexPage(posts));
-write('/404.html', notFound(posts[0].cover));
+write('/search.json', JSON.stringify(posts.map(({ path, title, date, summary, passages }) =>
+  ({ path, title, date, summary, passages }))));
+for (const page of pages) {
+  const prose = renderProse(readFileSync(`pages/${page.slug}.md`, 'utf8'));
+  write(`/${page.slug}/`, infoPage(page, prose));
+}
+write('/404.html', notFound());
 posts.forEach((post, i) => {
   const next = posts.slice(i + 1).concat(posts.slice(0, i)).slice(0, 3);
   write(post.path, essay(post, next));
@@ -79,7 +102,7 @@ write('/feed.xml', `<?xml version="1.0" encoding="UTF-8"?>
   </channel>
 </rss>
 `);
-const paths = ['/', '/writing/', ...posts.map(p => p.path)];
+const paths = ['/', '/writing/', ...pages.map(p => `/${p.slug}/`), ...posts.map(p => p.path)];
 write('/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   ${paths.map(path => `<url><loc>${origin}${path}</loc></url>`).join('\n  ')}

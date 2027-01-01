@@ -1,4 +1,5 @@
 node_modules/
 dist/
 .building/
+drafts/
 .DS_Store

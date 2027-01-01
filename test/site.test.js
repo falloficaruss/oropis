@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import sharp from 'sharp';
 import { loadPosts, parsePost, escape } from '../src/posts.js';
-import { blurb, home as renderHome, origin } from '../src/pages.js';
+import { blurb, home as renderHome, newsletter, newsletterUrl, origin } from '../src/pages.js';
 import { imageWidths } from '../src/covers.js';
+import { search } from '../public/assets/search.js';
 
 const posts = loadPosts();
 const read = path => readFileSync('dist' + path + (path.endsWith('/') ? 'index.html' : ''), 'utf8');
@@ -12,7 +13,8 @@ const home = read('/');
 const index = read('/writing/');
 const feed = read('/feed.xml');
 const sitemap = read('/sitemap.xml');
-const pages = ['/', '/writing/', '/404.html', ...posts.map(p => p.path)];
+const infoPages = ['/about/', '/terms/', '/privacy/'];
+const pages = ['/', '/writing/', ...infoPages, '/404.html', ...posts.map(p => p.path)];
 
 test('the newest essay leads the homepage once, followed by the others in publication order', () => {
   const lead = home.match(/<article class="lead"[\s\S]*?<\/article>/)[0];
@@ -32,7 +34,7 @@ test('the newest essay leads the homepage once, followed by the others in public
 });
 
 test('each post has a reader page, an index entry and a URL in the sitemap', () => {
-  assert.equal((sitemap.match(/<url>/g) || []).length, posts.length + 2);
+  assert.equal((sitemap.match(/<url>/g) || []).length, pages.length - 1);
   for (const post of posts) {
     const page = read(post.path);
     assert.ok(home.includes(`href="${post.path}"`));
@@ -47,12 +49,43 @@ test('each post has a reader page, an index entry and a URL in the sitemap', () 
   }
 });
 
+test('the About page and reading policies are linked and separate from the essay feed', () => {
+  const about = read('/about/');
+  assert.ok(about.includes('Abhishek Shinde'));
+  assert.ok(about.includes('href="mailto:abhishek.shinde@oropis.com"'));
+  assert.ok(about.includes('href="#author"'));
+  assert.ok(about.includes('href="#contact"'));
+  for (const path of infoPages) {
+    assert.ok(sitemap.includes(`<loc>${origin}${path}</loc>`));
+    assert.ok(home.includes(`href="${path}"`));
+    assert.ok(!feed.includes(`<guid>${origin}${path}</guid>`));
+    assert.equal(read(path).match(/<h1>/g).length, 1);
+  }
+});
+
 test('the feed lists the latest 20 or fewer posts once each, in order', () => {
   const urls = [...feed.matchAll(/<guid>(.*?)<\/guid>/g)].map(match => match[1]);
   assert.deepEqual(urls, posts.slice(0, 20).map(p => origin + p.path));
   assert.equal((feed.match(/<content:encoded>/g) || []).length, urls.length);
   const dates = [...feed.matchAll(/<pubDate>(.*?)<\/pubDate>/g)].map(match => match[1]);
   assert.deepEqual(dates, posts.slice(0, 20).map(p => new Date(p.iso).toUTCString()));
+});
+
+test('newsletter links open a public signup page only when configured', () => {
+  assert.equal(newsletter(''), '');
+  const signup = newsletter('https://letters.example.org/subscribe');
+  assert.ok(signup.includes('href="https://letters.example.org/subscribe"'));
+  assert.ok(signup.includes('target="_blank" rel="noopener noreferrer"'));
+  for (const invalid of ['http://letters.example.org', 'javascript:void(0)',
+    'https://someone@letters.example.org', 'https://letters.example.org/?token=123']) {
+    assert.throws(() => newsletter(invalid), /public HTTPS/);
+  }
+  for (const path of ['/', ...posts.map(p => p.path)]) {
+    const page = read(path);
+    assert.equal(page.includes('id="newsletter"'), Boolean(newsletterUrl));
+    if (newsletterUrl) assert.ok(page.includes(newsletter()));
+    assert.doesNotMatch(page, /<iframe|<form/);
+  }
 });
 
 test('navigation, social links, and Markdown citations open in new tabs', () => {
@@ -91,6 +124,33 @@ test('local links, images and section anchors resolve', () => {
   }
 });
 
+test('search covers the essay text and links to valid sections', () => {
+  const library = JSON.parse(read('/search.json'));
+  assert.deepEqual(library.map(entry => entry.path), posts.map(p => p.path));
+  for (const entry of library) {
+    assert.ok(entry.passages.some(section => section.text.length));
+    for (const section of entry.passages) {
+      if (section.id) assert.ok(read(entry.path).includes(`id="${section.id}"`));
+    }
+    assert.ok(search(library, entry.title).some(hit => hit.path === entry.path));
+  }
+});
+
+test('search recognises apostrophes, matches short terms as words and ranks titles first', () => {
+  const stories = [
+    { title: 'Who’s in charge?', summary: 'A question.', path: '/one/', passages: [
+      { id: 'accounts', text: 'The buyer paid the entire cost of the electricity.' },
+    ] },
+    { title: 'AI and electricity', summary: 'Two ideas.', path: '/two/', passages: [] },
+  ];
+  assert.equal(search(stories, 'electricity')[0].path, '/two/');
+  assert.equal(search(stories, 'BUYER electricity')[0].path, '/one/#accounts');
+  assert.equal(search(stories, "Who's")[0].path, '/one/');
+  assert.equal(search(stories, 'ai').length, 1);
+  assert.deepEqual(search(stories, '.*[]'), []);
+  assert.deepEqual(search(stories, 'hydrogen'), []);
+});
+
 test('the supplied wordmark, icons, and illustrations have responsive sizes', async () => {
   for (const path of pages) assert.ok(read(path).includes('src="/assets/oropis.webp"'));
   for (const [file, width] of [['favicon-32.png', 32], ['favicon-96.png', 96], ['apple-touch-icon.png', 180]]) {
@@ -107,7 +167,7 @@ test('the supplied wordmark, icons, and illustrations have responsive sizes', as
 
 test('the custom domain and shared artwork are present', async () => {
   assert.equal(read('/CNAME').trim(), new URL(origin).hostname);
-  for (const path of ['/', ...posts.map(p => p.path)]) {
+  for (const path of pages) {
     const image = read(path).match(/property="og:image" content="([^"]+)"/)[1];
     const meta = await sharp('dist' + new URL(image).pathname).metadata();
     assert.deepEqual([meta.width, meta.height], [1200, 630]);
@@ -120,6 +180,8 @@ test('plain Markdown works without a cover, with repeated headings and Windows l
   assert.equal(post.path, '/writing/tea-and-coffee/');
   assert.equal(post.iso, '2027-02-01');
   assert.equal(post.title, 'Tea & coffee');
+  assert.equal(post.summary, 'One cup.');
+  assert.equal(search([post], 'two cups')[0].path, '/writing/tea-and-coffee/#tea-2');
   assert.equal(post.cover.image, 'cover');
   assert.match(post.html, /<h2 id="tea-2">Tea<\/h2>/);
   assert.match(post.html, /<em>One<\/em> cup\./);
