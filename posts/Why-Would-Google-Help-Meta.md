@@ -1,6 +1,6 @@
 # Why Would Google Help Meta?
 
-*Oropis · January 1, 2027*
+*Oropis · December 29, 2026*
 
 One of the things I learned from reading [Google’s history of the Tensor Processing Unit](https://cloud.google.com/blog/transform/ai-specialized-chips-tpu-history-gen-ai) is that Zak Stone, the founder of the Cloud TPU programme, once had a problem with a microwave oven.
 

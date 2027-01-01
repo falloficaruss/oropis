@@ -1,20 +1,37 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { escape as html } from './posts.js';
-import { painting } from './covers.js';
+import { imageWidths } from './covers.js';
 
 export const origin = 'https://oropis.com';
 export const blurb = 'Oropis is a collection of essays about the business of technology.';
 const artwork = '/assets/art/';
 const label = 'Oropis';
+const version = file => createHash('sha256').update(readFileSync('public/assets/' + file)).digest('hex').slice(0, 10);
+const cssVersion = version('site.css');
+const jsVersion = version('site.js');
+const instagram = 'https://www.instagram.com/oropismedia/';
+const tab = 'target="_blank" rel="noopener noreferrer" aria-describedby="new-tab"';
+const wordmark = `<a class="brand" href="/" ${tab}><img src="/assets/oropis.webp" width="112" height="38" alt="Oropis"></a>`;
+const monogram = '<img class="seal" src="/favicon-96.png" width="32" height="32" alt="">';
+const camera = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/>
+          <circle cx="12" cy="12" r="4.6"/>
+          <circle cx="17.6" cy="6.4" r="1.2" fill="currentColor" stroke="none"/>
+        </svg>`;
+const publisher = {
+  '@type': 'Organization', name: label, url: origin + '/',
+  logo: origin + '/apple-touch-icon.png', sameAs: [instagram],
+};
 
-function page({ path, title, description = blurb, article, content, noindex = false }) {
+function page({ path, title, description = blurb, article, cover = article?.cover, content, noindex = false }) {
   const name = title ? title + ' · Oropis' : label;
-  const cover = article?.cover ?? painting;
   const url = origin + path;
   const share = origin + artwork + cover.image + '.jpg';
   const structured = {
     '@context': 'https://schema.org',
     '@type': article ? 'BlogPosting' : 'WebSite',
-    name, url, description, image: share,
+    name, url, description, image: share, publisher,
     ...(article && {
       headline: article.title,
       author: { '@type': 'Organization', name: article.author, url: origin + '/' },
@@ -32,11 +49,12 @@ function page({ path, title, description = blurb, article, content, noindex = fa
   <meta name="author" content="${html(article?.author || label)}">
   ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">`}
   <link rel="alternate" type="application/rss+xml" title="Oropis" href="/feed.xml">
-  <link rel="icon" href="/mark.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
   <link rel="preload" as="font" href="/assets/fonts/gelasio-normal.woff2" type="font/woff2" crossorigin>
   <link rel="preload" as="font" href="/assets/fonts/courier-prime-sans.woff2" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/site.css?v=${cssVersion}">
   <meta property="og:type" content="${article ? 'article' : 'website'}">
   <meta property="og:site_name" content="Oropis">
   <meta property="og:title" content="${html(title || label)}">
@@ -49,16 +67,18 @@ function page({ path, title, description = blurb, article, content, noindex = fa
   <meta name="twitter:card" content="summary_large_image">
   ${article ? `<meta property="article:published_time" content="${article.iso}">` : ''}
   ${noindex ? '' : `<script type="application/ld+json">${JSON.stringify(structured).replaceAll('<', '\\u003c')}</script>`}
-  <script src="/assets/site.js" defer></script>
+  <script src="/assets/site.js?v=${jsVersion}" defer></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
+  <span id="new-tab" hidden>Opens in a new tab</span>
   <header class="masthead mono">
-    ${path === '/' ? '<h1><a href="/">Oropis</a></h1>' : '<a href="/">Oropis</a>'}
+    ${wordmark}
     <nav aria-label="Main">
-      <a href="/#writing">Writing</a>
-      <a href="/writing/"${path === '/writing/' ? ' aria-current="page"' : ''}>Index</a>
-      <a href="/#info">Info</a>
+      <a href="/#writing" ${tab}>Writing</a>
+      <a href="/writing/" ${tab}${path === '/writing/' ? ' aria-current="page"' : ''}>Index</a>
+      <a href="/#info" ${tab}>Info</a>
+      <a class="instagram" href="${instagram}" ${tab} aria-label="Instagram, @oropismedia">${camera}</a>
     </nav>
   </header>
   <main id="main">${content}</main>
@@ -71,18 +91,18 @@ function page({ path, title, description = blurb, article, content, noindex = fa
 `;
 }
 
-function picture(cover, mode, slug = '') {
-  const { image, color, alt, size } = cover;
+function picture({ image, alt }, mode) {
   const file = artwork + image;
   const lazy = mode === 'thumb';
   const sizes = {
-    painting: '(max-width: 699px) 57vw, min(28vw, 360px)',
-    banner: '(max-width: 540px) 60vw, min(41vw, 540px)',
-    thumb: '(max-width: 480px) 54vw, (max-width: 860px) 26vw, min(18vw, 224px)',
+    feature: '(max-width: 860px) calc(100vw - 40px), min(58vw, 760px)',
+    banner: '(max-width: 860px) calc(100vw - 40px), min(100vw - 80px, 1080px)',
+    thumb: 'auto, (max-width: 480px) calc(100vw - 40px), (max-width: 860px) 48vw, min(46vw, 620px)',
   };
-  return `<div class="plate ${mode}" style="--paper:${color};--size:${size}%;${slug ? `--plate:panel-${slug};--object:object-${slug}` : ''}">
-    <img src="${file}-480.webp" srcset="${file}-240.webp 240w, ${file}-480.webp 480w, ${file}-800.webp 800w, ${file}-1120.webp 1120w"
-      sizes="${sizes[mode]}" alt="${lazy ? '' : html(alt)}" width="1120" height="1120"
+  const sources = imageWidths.map(w => `${file}-${w}.webp ${w}w`).join(', ');
+  return `<div class="plate ${mode}">
+    <img src="${file}-768.webp" srcset="${sources}"
+      sizes="${sizes[mode]}" alt="${lazy ? '' : html(alt)}" width="1536" height="1024"
       ${lazy ? 'loading="lazy" decoding="async"' : 'fetchpriority="high"'}>
   </div>`;
 }
@@ -90,9 +110,9 @@ function picture(cover, mode, slug = '') {
 function gallery(posts) {
   return `<div class="gallery">
     ${posts.map(post => `<article class="entry">
-      <a href="${post.path}">
-        ${picture(post.cover, 'thumb', post.slug)}
-        <time class="mono" datetime="${post.iso}">${post.iso.slice(0, 4)}</time>
+      <a href="${post.path}" ${tab}>
+        ${picture(post.cover, 'thumb')}
+        <time class="mono" datetime="${post.iso}">${post.date}</time>
         <h3>${html(post.title)}</h3>
       </a>
     </article>`).join('\n    ')}
@@ -100,42 +120,45 @@ function gallery(posts) {
 }
 
 export function home(posts) {
-  const start = posts.find(p => p.slug === 'the-trouble-with-a-good-title') || posts[0];
-  const missed = posts.find(p => p.slug === 'whats-a-missed-call-worth');
+  const [latest, ...earlier] = posts;
   return page({
     path: '/',
+    cover: latest.cover,
     content: `
-    <div class="intro">
-      <div class="welcome">
-        <img class="seal" src="/mark.svg" width="24" height="24" alt="">
-        <p>${blurb} The stories start small, with ${missed ? `<a href="${missed.path}">a missed call</a>` : 'a missed call'} in India or a box of cold medicine in Shanghai.</p>
-        <div class="links mono">
-          <a href="${start.path}">Start here</a>
-          <a href="/writing/" data-random>Browse index</a>
-          <a href="/feed.xml">RSS feed</a>
-        </div>
-      </div>
-      ${picture(painting, 'painting')}
-    </div>
-    <section id="writing" class="section">
-      <h2>Writing</h2>
-      ${gallery(posts)}
-    </section>
-    <section id="info" class="section">
-      <h2>Info</h2>
-      <div class="info-columns">
-        <div>
-          <h3 class="mono">About Oropis</h3>
-          <p>What’s a robot worth to a pharmacist who already runs the night shift alone? Who buys twenty years of electricity for a computer you can rent by the day?</p>
-          <p>Oropis follows questions like these through company filings, instruction manuals, and the occasional footnote.</p>
-        </div>
-        <div>
-          <h3 class="mono">Reading</h3>
-          <p>Browse the <a href="/writing/">full index</a> or add <a href="/feed.xml">Oropis</a> to your feed reader. Each new essay arrives in full.</p>
-          <div class="links mono">
-            <a href="/feed.xml">RSS feed</a>
-            <button type="button" data-copy="feed" hidden>Copy feed link</button>
+    <article class="lead"${earlier.length ? '' : ' id="writing"'}>
+      <a href="${latest.path}" ${tab}>
+        <div class="lead-copy">
+          <div class="dateline mono">
+            <span>Latest essay</span>
+            <time datetime="${latest.iso}">${latest.date}</time>
           </div>
+          <h1>${html(latest.title)}</h1>
+          <p>${html(latest.summary)}</p>
+          <div class="read-line mono">
+            <span id="read">Read essay <span aria-hidden="true">↗</span></span>
+            <span>${latest.minutes} min read</span>
+          </div>
+        </div>
+        ${picture(latest.cover, 'feature')}
+      </a>
+    </article>
+    ${earlier.length ? `
+    <section id="writing" class="section">
+      <div class="section-head">
+        <h2>Earlier essays</h2>
+        <a class="mono" href="/writing/" ${tab}>Full index ↗</a>
+      </div>
+      ${gallery(earlier)}
+    </section>` : ''}
+    <section id="info" class="section" aria-label="About Oropis">
+      <div class="welcome">
+        ${monogram}
+        <p>${blurb}</p>
+        <div class="links mono">
+          <a href="${instagram}" ${tab} aria-label="Instagram, @oropismedia">@oropismedia</a>
+          <a href="/writing/" ${tab} data-random>Browse index</a>
+          <a href="/feed.xml" ${tab}>RSS feed</a>
+          <button type="button" data-copy="feed" hidden>Copy feed link</button>
         </div>
       </div>
     </section>`,
@@ -154,16 +177,16 @@ export function essay(post, related) {
         <h1>${html(post.title)}</h1>
         <time class="mono" datetime="${post.iso}">${post.date}</time>
       </header>
-      ${picture(post.cover, 'banner', post.slug)}
+      ${picture(post.cover, 'banner')}
       <div class="prose">
         ${post.html}
       </div>
       <footer class="post-end">
-        <img class="seal" src="/mark.svg" alt="" width="24" height="24" loading="lazy">
+        ${monogram}
         <div class="links mono">
-          <a href="/#writing">All writing</a>
+          <a href="/writing/" ${tab}>All writing</a>
           <button type="button" data-copy="essay" hidden>Copy link</button>
-          <a href="/feed.xml">RSS feed</a>
+          <a href="/feed.xml" ${tab}>RSS feed</a>
         </div>
       </footer>
     </article>
@@ -175,18 +198,19 @@ export function indexPage(posts) {
   const years = [...new Set(posts.map(p => p.iso.slice(0, 4)))];
   return page({
     path: '/writing/',
+    cover: posts[0].cover,
     title: 'Writing index',
     description: 'An index of all essays published on Oropis, organised by year.',
     content: `
     <div class="catalogue">
       <header class="heading">
         <h1>Writing index</h1>
-        <a class="mono" href="/#writing">View as grid</a>
+        <a class="mono" href="/" ${tab}>Illustrated view ↗</a>
       </header>
       ${years.map(year => `<section class="year">
         <h2>${year}</h2>
         <ul>${posts.filter(p => p.iso.startsWith(year)).map(p => `
-          <li><a href="${p.path}">
+          <li><a href="${p.path}" ${tab}>
             <time class="mono" datetime="${p.iso}">${new Date(p.iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}</time>
             <div><h3>${html(p.title)}</h3><p>${html(p.summary)}</p></div>
             <span class="mono">${p.minutes} min</span>
@@ -197,17 +221,18 @@ export function indexPage(posts) {
   });
 }
 
-export function notFound() {
+export function notFound(cover) {
   return page({
     path: '/404.html',
+    cover,
     title: 'Page not found',
     noindex: true,
     content: `
     <div class="welcome missing">
-      <img class="seal" src="/mark.svg" alt="" width="24" height="24">
+      ${monogram}
       <h1>Page not found</h1>
       <p>This page has moved or is no longer here.</p>
-      <div class="links mono"><a href="/">Home</a><a href="/writing/">Writing index</a></div>
+      <div class="links mono"><a href="/" ${tab}>Home</a><a href="/writing/" ${tab}>Writing index</a></div>
     </div>`,
   });
 }

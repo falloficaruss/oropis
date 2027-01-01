@@ -1,6 +1,6 @@
 const random = document.querySelector('[data-random]');
 if (random) {
-  const essays = [...document.querySelectorAll('#writing .entry a')];
+  const essays = [...document.querySelectorAll('.lead a, #writing .entry a')];
   random.textContent = 'Random essay';
   function chooseEssay() {
     const choices = essays.filter(link => link.href !== random.href);
@@ -8,31 +8,18 @@ if (random) {
     random.href = (pick || essays[0]).href;
   }
   chooseEssay();
-  window.addEventListener('pageshow', event => {
-    if (event.persisted) chooseEssay();
-  });
+  // Wait until the browser has opened the selected essay in its new tab.
+  random.addEventListener('click', () => setTimeout(chooseEssay, 0));
 }
 
 // Jump directly to anchors on arrival. Only scroll smoothly within the current page.
 document.addEventListener('click', event => {
   const link = event.target.closest('a');
-  if (link && link.hash && link.origin === location.origin && link.pathname === location.pathname) {
+  if (link && !link.target && link.hash && link.origin === location.origin && link.pathname === location.pathname) {
     document.documentElement.classList.add('local-scroll');
   }
 });
 window.addEventListener('pageshow', () => document.documentElement.classList.remove('local-scroll'));
-
-// Keep the rest of the gallery in the background while the selected cover opens.
-window.addEventListener('pageswap', event => {
-  if (!event.viewTransition || !event.activation?.entry.url) return;
-  const target = event.activation.entry.url;
-  const card = [...document.querySelectorAll('.entry a')].find(link => link.href === target);
-  if (!card) return;
-  const rect = card.getBoundingClientRect();
-  if (rect.bottom < 0 || rect.top > innerHeight) return;
-  card.classList.add('opening');
-  event.viewTransition.finished.finally(() => card.classList.remove('opening'));
-});
 
 const copy = document.querySelector('[data-copy]');
 if (copy && navigator.clipboard?.writeText) {

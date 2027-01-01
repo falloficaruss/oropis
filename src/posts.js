@@ -3,6 +3,16 @@ import MarkdownIt from 'markdown-it';
 import { covers, painting } from './covers.js';
 
 const md = new MarkdownIt();
+// Set link behavior when rendering so citations work without JavaScript.
+md.renderer.rules.link_open = (tokens, i, options, env, renderer) => {
+  const link = tokens[i];
+  if (!link.attrGet('href').startsWith('#')) {
+    link.attrSet('target', '_blank');
+    link.attrSet('rel', 'noopener noreferrer');
+    if (!link.attrGet('title')) link.attrSet('title', 'Opens in a new tab');
+  }
+  return renderer.renderToken(tokens, i, options);
+};
 export const escape = md.utils.escapeHtml;
 const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
 

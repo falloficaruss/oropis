@@ -1,6 +1,6 @@
 # The Trouble With a Good Title
 
-*Oropis · January 1, 2027*
+*Oropis · December 31, 2026*
 
 I have a suggestion for a particularly difficult test of the intelligence of an AI assistant. Give it an email from a recruiter, a proposed time for an interview, the name of the company doing the interviewing and access to the applicant’s calendar. Ask it to put the interview on the calendar.
 

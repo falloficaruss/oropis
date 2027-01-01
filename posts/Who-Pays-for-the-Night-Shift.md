@@ -1,6 +1,6 @@
 # Who Pays for the Night Shift?
 
-*Oropis · January 1, 2027*
+*Oropis · December 30, 2026*
 
 In July 2026, a reporter named Ma Ding [visited a pharmacy on Dongjing Road in Shanghai](https://tidenews.com.cn/news.html?id=3505149) and reported how long a robot took to fetch a box of cold medicine. From the sound of the incoming delivery order to the moment the box landed in a basket at the counter, the whole business took less than three minutes.
 

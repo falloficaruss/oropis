@@ -1,6 +1,6 @@
 # Oropis
 
-[Oropis](https://oropis.com/) is a static blog. Each file in [posts/](posts/) becomes an essay at `/writing/<filename>/`. The [illustrated grid](https://oropis.com/#writing), [text index](https://oropis.com/writing/), [RSS feed](https://oropis.com/feed.xml), social previews and sitemap are built from those files.
+[Oropis](https://oropis.com/) is a static blog. Each file in [posts/](posts/) becomes an essay at `/writing/<filename>/`. The homepage, [text index](https://oropis.com/writing/), [RSS feed](https://oropis.com/feed.xml), social previews and sitemap are built from those files.
 
 ## Publish an essay
 
@@ -21,19 +21,17 @@
 
 3. Commit to `master`. [GitHub Actions](https://github.com/falloficaruss/oropis/actions/workflows/pages.yml) builds and checks the site before publishing to GitHub Pages. All Markdown files in `posts/` are published, including future dates. Keep drafts outside this public repository.
 
-The newest dates appear first, with ties sorted by filename. The RSS feed includes the latest 20 essays in full. Reading times use 225 words per minute.
+The newest essay automatically takes the lead spot on the homepage. Earlier essays appear in the [illustrated grid](https://oropis.com/#writing) in reverse date order, with ties sorted by filename. The RSS feed includes the latest 20 essays in full. Reading times use 225 words per minute.
 
 ## Add artwork
 
-New essays use the homepage painting and their opening text by default. For a custom cover, save a square WebP file in [art/](art/) and add an entry to [src/covers.js](src/covers.js) using the lowercase, hyphenated filename without `.md` as the key. Use a separate image name per cover.
+New essays use the pigeon painting and their opening text by default. For a custom cover, save a landscape WebP file in [art/](art/) and add an entry to [src/covers.js](src/covers.js) using the lowercase, hyphenated filename without `.md` as the key. Use a separate image name per cover. The current illustrations measure 1536 × 1024 pixels.
 
 - `image` names the WebP without its extension.
-- `color` sets the background behind the artwork.
-- `size` sets the artwork height as a percentage of the panel.
 - `alt` describes the image.
-- `summary` supplies the index and social preview text.
+- `summary` supplies the homepage, index and social preview text.
 
-The build creates responsive images and a 1200 × 630 JPEG for link previews. See the [illustration notes](art/README.md) for the source prompts.
+The build creates responsive illustrations at a 3:2 aspect ratio and a 1200 × 630 JPEG for link previews. The two original logo files live in [art/brand/](art/brand/). The build creates the header wordmark and icons from them. See the [illustration notes](art/README.md) for the source prompts.
 
 ## Work locally
 

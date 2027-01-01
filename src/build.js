@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { loadPosts, escape } from './posts.js';
 import { home, essay, indexPage, notFound, origin, blurb } from './pages.js';
-import { painting } from './covers.js';
+import { imageWidths } from './covers.js';
 
 const posts = loadPosts();
 const output = '.building';
@@ -27,32 +27,41 @@ function feedItem(p) {
     </item>`;
 }
 
-async function renderArt({ image, color, size }) {
+async function renderArt({ image }) {
   const base = output + '/assets/art/' + image;
   const source = sharp(`art/${image}.webp`);
-  const meta = await source.metadata();
-  if (meta.width !== meta.height) throw new Error(`Use a square image for ${image}.`);
-  for (const width of [240, 480, 800, 1120]) {
-    await source.clone().resize(width).webp({ quality: 85, smartSubsample: true })
+  const { width: w, height: h } = await source.metadata();
+  for (const width of imageWidths) {
+    if (w === width && h === Math.round(width * 2 / 3)) {
+      cpSync(`art/${image}.webp`, `${base}-${width}.webp`);
+      continue;
+    }
+    await source.clone().resize(width, Math.round(width * 2 / 3))
+      .webp({ quality: 84, smartSubsample: true })
       .toFile(`${base}-${width}.webp`);
   }
-  const object = await source.resize(Math.round(630 * size / 100)).png().toBuffer();
-  await sharp({ create: { width: 1200, height: 630, channels: 3, background: color } })
-    .composite([{ input: object }]).jpeg({ quality: 90 }).toFile(base + '.jpg');
+  await source.resize(1200, 630).jpeg({ quality: 90 }).toFile(base + '.jpg');
 }
 
 // Keep the last complete preview available while the artwork is being processed.
 rmSync(output, { recursive: true, force: true });
 cpSync('public', output, { recursive: true });
 mkdirSync(output + '/assets/art', { recursive: true });
-await sharp('public/mark.svg', { density: 300 }).resize(180).flatten({ background: 'white' })
-  .png().toFile(output + '/apple-touch-icon.png');
-const images = new Map([painting, ...posts.map(p => p.cover)].map(cover => [cover.image, cover]));
+// Use the original brand files as inputs. Only the web-sized versions are published.
+const monogram = sharp('art/brand/o.png');
+await Promise.all([
+  sharp('art/brand/oropis.png').resize(448).webp({ lossless: true })
+    .toFile(output + '/assets/oropis.webp'),
+  monogram.clone().resize(32).png().toFile(output + '/favicon-32.png'),
+  monogram.clone().resize(96).png().toFile(output + '/favicon-96.png'),
+  monogram.clone().resize(180).png().toFile(output + '/apple-touch-icon.png'),
+]);
+const images = new Map(posts.map(({ cover }) => [cover.image, cover]));
 await Promise.all([...images.values()].map(renderArt));
 
 write('/', home(posts));
 write('/writing/', indexPage(posts));
-write('/404.html', notFound());
+write('/404.html', notFound(posts[0].cover));
 posts.forEach((post, i) => {
   const next = posts.slice(i + 1).concat(posts.slice(0, i)).slice(0, 3);
   write(post.path, essay(post, next));

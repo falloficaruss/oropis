@@ -1,6 +1,6 @@
 # Who Teaches a Chinese Robot Its Second Job?
 
-*Oropis · January 1, 2027*
+*Oropis · December 31, 2026*
 
 For the first three steps of [Unitree’s four-step guide to training a robot](https://github.com/unitreerobotics/unitree_rl_gym), you can dispense with what I would have thought was a fairly essential piece of equipment.
 

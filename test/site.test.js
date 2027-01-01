@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
+import sharp from 'sharp';
 import { loadPosts, parsePost, escape } from '../src/posts.js';
-import { origin } from '../src/pages.js';
+import { blurb, home as renderHome, origin } from '../src/pages.js';
+import { imageWidths } from '../src/covers.js';
 
 const posts = loadPosts();
 const read = path => readFileSync('dist' + path + (path.endsWith('/') ? 'index.html' : ''), 'utf8');
@@ -10,9 +12,26 @@ const home = read('/');
 const index = read('/writing/');
 const feed = read('/feed.xml');
 const sitemap = read('/sitemap.xml');
+const pages = ['/', '/writing/', '/404.html', ...posts.map(p => p.path)];
 
-test('each post has a reader page, a gallery entry, an index entry and a URL in the sitemap', () => {
-  assert.equal((home.match(/class="entry"/g) || []).length, posts.length);
+test('the newest essay leads the homepage once, followed by the others in publication order', () => {
+  const lead = home.match(/<article class="lead"[\s\S]*?<\/article>/)[0];
+  const latest = posts[0];
+  assert.ok(lead.includes(`href="${latest.path}"`));
+  assert.ok(lead.includes(escape(latest.title)));
+  assert.ok(lead.includes(`datetime="${latest.iso}"`));
+  assert.ok(lead.includes(`/assets/art/${latest.cover.image}-`));
+  assert.ok(home.includes(`<p>${blurb}</p>`));
+  assert.equal((home.match(/class="entry"/g) || []).length, posts.length - 1);
+  const order = [...home.matchAll(/<article [^>]*>\s*<a href="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(order, posts.map(p => p.path));
+  assert.deepEqual(posts.map(p => p.iso), posts.map(p => p.iso).sort().reverse());
+  const single = renderHome([latest]);
+  assert.ok(single.includes('id="writing"'));
+  assert.ok(!single.includes('Earlier essays'));
+});
+
+test('each post has a reader page, an index entry and a URL in the sitemap', () => {
   assert.equal((sitemap.match(/<url>/g) || []).length, posts.length + 2);
   for (const post of posts) {
     const page = read(post.path);
@@ -20,6 +39,8 @@ test('each post has a reader page, a gallery entry, an index entry and a URL in 
     assert.ok(index.includes(`href="${post.path}"`));
     assert.ok(sitemap.includes(`<loc>${origin}${post.path}</loc>`));
     assert.ok(page.includes(`<h1>${escape(post.title)}</h1>`));
+    assert.ok(page.includes(`datetime="${post.iso}">${post.date}</time>`));
+    assert.ok(page.includes(`property="article:published_time" content="${post.iso}"`));
     assert.ok(page.includes(post.html));
     assert.ok(page.includes(`<link rel="canonical" href="${origin}${post.path}">`));
     assert.equal(page.match(/<h1>/g).length, 1);
@@ -30,10 +51,27 @@ test('the feed lists the latest 20 or fewer posts once each, in order', () => {
   const urls = [...feed.matchAll(/<guid>(.*?)<\/guid>/g)].map(match => match[1]);
   assert.deepEqual(urls, posts.slice(0, 20).map(p => origin + p.path));
   assert.equal((feed.match(/<content:encoded>/g) || []).length, urls.length);
+  const dates = [...feed.matchAll(/<pubDate>(.*?)<\/pubDate>/g)].map(match => match[1]);
+  assert.deepEqual(dates, posts.slice(0, 20).map(p => new Date(p.iso).toUTCString()));
+});
+
+test('navigation, social links, and Markdown citations open in new tabs', () => {
+  for (const path of pages) {
+    const page = read(path);
+    assert.ok(page.includes('href="https://www.instagram.com/oropismedia/"'));
+    for (const [link, href] of page.matchAll(/<a [^>]*?href="([^"]*)"[^>]*>/g)) {
+      if (href.startsWith('#')) {
+        assert.ok(!link.includes('target='), link);
+        continue;
+      }
+      assert.ok(link.includes('target="_blank"'), link);
+      assert.ok(link.includes('rel="noopener noreferrer"'), link);
+    }
+  }
 });
 
 test('local links, images and section anchors resolve', () => {
-  for (const path of ['/', '/writing/', '/404.html', ...posts.map(p => p.path)]) {
+  for (const path of pages) {
     const page = read(path);
     const ids = [...page.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
     assert.equal(new Set(ids).size, ids.length, `Duplicate ID on ${path}`);
@@ -53,11 +91,26 @@ test('local links, images and section anchors resolve', () => {
   }
 });
 
-test('custom domain and shared artwork are present', () => {
+test('the supplied wordmark, icons, and illustrations have responsive sizes', async () => {
+  for (const path of pages) assert.ok(read(path).includes('src="/assets/oropis.webp"'));
+  for (const [file, width] of [['favicon-32.png', 32], ['favicon-96.png', 96], ['apple-touch-icon.png', 180]]) {
+    const meta = await sharp('dist/' + file).metadata();
+    assert.deepEqual([meta.width, meta.height], [width, width]);
+  }
+  for (const { cover } of posts) {
+    for (const width of imageWidths) {
+      const meta = await sharp(`dist/assets/art/${cover.image}-${width}.webp`).metadata();
+      assert.deepEqual([meta.width, meta.height], [width, Math.round(width * 2 / 3)]);
+    }
+  }
+});
+
+test('the custom domain and shared artwork are present', async () => {
   assert.equal(read('/CNAME').trim(), new URL(origin).hostname);
   for (const path of ['/', ...posts.map(p => p.path)]) {
     const image = read(path).match(/property="og:image" content="([^"]+)"/)[1];
-    assert.ok(existsSync('dist' + new URL(image).pathname));
+    const meta = await sharp('dist' + new URL(image).pathname).metadata();
+    assert.deepEqual([meta.width, meta.height], [1200, 630]);
   }
 });
 

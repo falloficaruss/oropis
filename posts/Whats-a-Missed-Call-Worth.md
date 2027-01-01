@@ -1,6 +1,6 @@
 # What’s a Missed Call Worth?
 
-*Oropis · January 1, 2027*
+*Oropis · December 24, 2026*
 
 Buried in the [instructions Shiprocket gives Indian merchants](https://support.shiprocket.in/support/solutions/articles/43000664210-how-to-process-an-ndr-) for dealing with a failed delivery is a particularly economical way to find out if a customer still wants his parcel. Give him a number. Have him call it from the phone he used to place the order.
 
