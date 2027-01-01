@@ -16,17 +16,21 @@ Before that, I was a Research Intern at [Stability AI](https://stability.ai/). I
 
 ## On AI
 
-I’m an optimist about AI. One of my favourite arguments for it is a ringing telephone in [a Shanghai pharmacy](/writing/who-pays-for-the-night-shift/).
+Suppose there’s a footnote on page 87 of an annual report that makes nonsense of the argument I’ve spent the better part of Monday putting together.
 
-A robot at the pharmacy can fetch a box of cold medicine in under three minutes. I suspect I could beat it. What I couldn’t do is stay at the counter and answer the telephone while I was halfway down the aisle. The pharmacist can now do both jobs at once.
+I’d be grateful to the reader who pointed it out to me on Wednesday morning. I’d be considerably more grateful to the AI assistant that pointed it out to me on Monday evening.
 
-I’m also rather fond of [an Indian delivery service](/writing/whats-a-missed-call-worth/) that can find out whether you still want your parcel by asking you to make a call nobody answers. If I were selling AI that could conduct an entire conversation with you, that’s the competitor I’d worry about.
+The essay, in this example, goes out on Tuesday.
+
+I’m quite happy to use AI in writing Oropis. I also used it to illustrate the first six essays. I decide what to publish and take responsibility for every word of it.
+
+By all means [write to me](#contact) on Wednesday.
 
 ## Independence
 
 I write in a personal capacity. I run Oropis myself, pay its bills and have no sponsors.
 
-I link to the filings, reporting, research and occasional instruction manual behind each essay so you can check my reasoning. I used AI to illustrate the first six essays.
+I link to the filings, reporting, research and occasional instruction manual behind each essay so you can check my reasoning.
 
 ## Contact
 
